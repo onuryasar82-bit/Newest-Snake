@@ -6,7 +6,8 @@
 <meta property="og:title" content="Yılan oyunu"><meta property="og:description" content="Linke bas, arkadaşınla aynı tahtada canlı yarış. Hesap gerekmez.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://onuryasar82-bit.github.io/Newest-Snake/"><meta property="og:image" content="https://onuryasar82-bit.github.io/Newest-Snake/onizleme.png">
 <link rel="icon" href="simge.png"><link rel="apple-touch-icon" href="simge.png">
-<meta name="apple-mobile-web-app-title" content="Yılan">
+<link rel="manifest" href="uygulama.webmanifest"><meta name="theme-color" content="#a9c022">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Yılan">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Encode+Sans+Semi+Condensed:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#a9c022,#1d2609);--snake:light-dark(#8ca212,#2c390f);--ink:light-dark(#1b2405,#dbe8a0)}
@@ -321,7 +322,7 @@ const MENU={
   ['RENK',()=>badges()>=COL[prev][2]?COL[prev][0]:COL[prev][2]+' ROZET',d=>{prev=(prev+d+COL.length)%COL.length;if(badges()>=COL[prev][2])set.col=prev;look(prev)}],
   ['IŞIK',()=>on(set.light),()=>{set.light=!set.light;look(prev)}],
   ['SES',()=>on(set.sound),()=>set.sound=!set.sound],
-  ['TİTREŞİM',()=>on(set.vib),()=>{set.vib=!set.vib;buzz(40)}],...SOLO?[]:[['YENİ ADRES',null,()=>{mode='tasi'}]],back]},
+  ['TİTREŞİM',()=>on(set.vib),()=>{set.vib=!set.vib;buzz(40)}],[SOLO?'KAYIT TAŞI':'YENİ ADRES',null,()=>{bag=null;asked2=false;mode='tasi'}],back]},
  yem:{t:'YEMLER',info:true,rows:[...SPN.map((n,i)=>[n,null,null,null,true,i]),['KİRPİ',()=>'UZAK DUR',null,null,true]]},
  gunluk:{t:'GÜNLÜK',info:true,get rows(){return[...chores().map(([k,n,m])=>[m+' '+n,()=>dayT().d.includes(k)?'TAMAM':k==='puan'?(dayT().c[k]||0)+'':Math.min(m,dayT().c[k]||0)+'/'+m]),['ÖDÜL',()=>'15 JETON']]}},
  rutbe:{t:'RÜTBE',info:true,get rows(){const n=rank();return[[unvan(),()=>n+''],['SONRAKİ',()=>n>49?'EN ÜST':set.xp-xpAt(n)+'/'+(xpAt(n+1)-xpAt(n))],...UNVAN.map(u=>[u[1],()=>n>=u[0]?'TAMAM':u[0]+''])]}},
@@ -377,14 +378,14 @@ cv.addEventListener('pointermove',e=>{if(!sw)return;const x=e.clientX-sw.x,y=e.c
 cv.addEventListener('pointerup',()=>{if(sw&&!sw.m){if(mode==='menu'){const b=cv.getBoundingClientRect();menuTap((sw.y-b.top)/b.height*H);dirty=true}else if(mode==='wait'){}else press('ok')}sw=null});cv.addEventListener('pointercancel',()=>sw=null);
 const hide=()=>{if(mode==='play'){mode='pause';dirty=true}if(mode==='duo'&&offline()&&D.ph==='go'){D.ph='pause';dirty=true}keepQ()};addEventListener('blur',hide);addEventListener('pagehide',keepQ);document.addEventListener('visibilitychange',()=>document.hidden&&hide());
 
-$('dare').addEventListener('click',async()=>{const t=dareText();if(SOLO&&navigator.share){try{await navigator.share({text:t})}catch{}return}try{await navigator.clipboard.writeText(t);$('dare').textContent=mode==='tasi'||mode==='wait'&&!wait?'Kopyalandı, Safari\'de aç':'Kopyalandı, arkadaşına gönder'}
+$('dare').addEventListener('click',async()=>{if(SOLO&&mode==='tasi'){let t='';try{t=await navigator.clipboard.readText()}catch{return}const m=/#tasi-([\w-]+)/.exec(t);bag=m&&unpack(m[1]);asked2=true;dirty=true;return}const t=dareText();if(SOLO&&navigator.share){try{await navigator.share({text:t})}catch{}return}try{await navigator.clipboard.writeText(t);$('dare').textContent=mode==='tasi'||mode==='wait'&&!wait?'Kopyalandı, Safari\'de aç':'Kopyalandı, arkadaşına gönder'}
  catch{const l=$('link');l.value=t;l.hidden=false;l.focus();l.select()}});
-function invite(){if(SOLO&&/^#tasi-/.test(location.hash)){bag=unpack(location.hash.slice(6));history.replaceState(null,'',location.pathname);if(mode==='menu'||mode==='over'){mode='tasi';dirty=true}return}
+function invite(){if(SOLO&&/^#tasi-/.test(location.hash)){bag=unpack(location.hash.slice(6));history.replaceState(null,'',location.pathname);asked2=true;if(mode==='menu'||mode==='over'){mode='tasi';dirty=true}return}
  if((location.hash==='#duello'||SOLO&&/^#oda-/.test(location.hash))&&(mode==='menu'||mode==='over')){online();return}if(location.hash==='#gun'&&(mode==='menu'||mode==='over')){ch=null;mode='daily';dirty=true;return}const c=readHash();if(c&&(mode==='menu'||mode==='over'||mode==='duel'||mode==='daily')){ch=c;mode='duel';dirty=true}}
 addEventListener('hashchange',invite);
 
 /* Taşıma: rekor, jeton ve ilerleme linkin içinde yeni adrese gider. Linkten gelen her değer sayı ya da bilinen seçenek olarak denetlenir */
-const SITE='https://onuryasar82-bit.github.io/Newest-Snake/';let bag=null;
+const SITE='https://onuryasar82-bit.github.io/Newest-Snake/';let bag=null,asked2=true;
 const moveLink=()=>SITE+'#tasi-'+btoa(unescape(encodeURIComponent(JSON.stringify(set)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 function unpack(t){let o;try{o=JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))))}catch{return null}
  if(!o||typeof o!=='object'||Array.isArray(o))return null;
@@ -582,7 +583,7 @@ function panel(a,up=0){const h=a.length*10+3,y=((H+8)>>1)-(h>>1)+up;box(4,y,60,h
 const ctx=cv.getContext('2d');let snow=0,snowT=0;
 const gapY=()=>Math.max(9,Math.min(12,(H-26)/6|0));
 function draw(){
- const lbl=mode==='wait'?wait==='RAKİP ARANIYOR'?SOLO&&navigator.share?'Arkadaşına gönder':'Oyun linkini kopyala':!wait&&!SOLO?'Yeni adresin linkini kopyala':'':mode==='tasi'&&!SOLO?'Taşıma linkini kopyala':mode==='over'&&!g.kind&&(g.first??g.score)>0?g.daily?'Puanını paylaş':'Arkadaşına meydan oku':mode==='daily'&&played()&&set.day.score>0?'Puanını paylaş':'',can=!!lbl;
+ const lbl=mode==='wait'?wait==='RAKİP ARANIYOR'?SOLO&&navigator.share?'Arkadaşına gönder':'Oyun linkini kopyala':!wait&&!SOLO?'Yeni adresin linkini kopyala':'':mode==='tasi'&&!(SOLO&&bag)?SOLO?'Kopyaladığım linki yapıştır':'Taşıma linkini kopyala':mode==='over'&&!g.kind&&(g.first??g.score)>0?g.daily?'Puanını paylaş':'Arkadaşına meydan oku':mode==='daily'&&played()&&set.day.score>0?'Puanını paylaş':'',can=!!lbl;
  if($('dare').dataset.l!==lbl){$('dare').dataset.l=lbl;$('dare').hidden=!can;$('dare').textContent=lbl;$('link').hidden=true}if(!can)$('link').hidden=true;
  const live=mode==='duo'&&(D.ph==='go'||D.ph==='count'),hv=d=>DIR[d][0]?'h':'v';
  $('pad').className='pad '+(live?hv(ref(me())):mode!=='play'?'m':hv(q[q.length-1]||g.d));$('pad2').className='pad two '+(live?hv(ref(1)):'m');
@@ -591,7 +592,7 @@ function draw(){
  else if(mode==='daily')panel(played()?['GÜNÜN OYUNU',dayName(today()),'PUANIN: '+set.day.score,'YARIN YENİSİ','3: MENÜ']:['GÜNÜN OYUNU',dayName(today()),'TEK HAK VAR','7: BAŞLA','3: MENÜ'],-6);
  else if(mode==='wait')(wait==='RAKİP ARANIYOR'?['ARKADAŞIN','BEKLENİYOR','','LİNKİ AÇINCA','OYUN BAŞLAR','3: MENÜ']:wait?[wait]:['BAĞLANAMADI','',...SOLO?['İNTERNETİ','KONTROL ET']:['YENİ ADRESTE','DAVETSİZ OYNA'],'7: BOTLA OYNA','3: MENÜ']).forEach((s,i)=>s&&mid(s,12+i*10));
  else if(mode==='duo')duoDraw();
- else if(mode==='tasi')panel(!SOLO?['YENİ ADRES','REKORLARIN','LİNKLE TAŞINIR','3: MENÜ']:bag?['TAŞINAN KAYIT','REKOR: '+bag.best1,'JETON: '+bag.jet,'GÖREV: '+Math.min(100,bag.yol+1),'7: KAYDET','3: VAZGEÇ']:['LİNK BOZUK','TEKRAR KOPYALA','3: MENÜ'],-6);
+ else if(mode==='tasi')panel(!SOLO?['YENİ ADRES','REKORLARIN','LİNKLE TAŞINIR','3: MENÜ']:bag?['TAŞINAN KAYIT','REKOR: '+bag.best1,'JETON: '+bag.jet,'GÖREV: '+Math.min(100,bag.yol+1),'7: KAYDET','3: VAZGEÇ']:asked2?['LİNK BOZUK','TEKRAR KOPYALA','3: MENÜ']:['KAYIT TAŞI','TAŞIMA LİNKİNİ','KOPYALA VE','YAPIŞTIR','3: MENÜ'],-6);
  else if(mode==='sandik'){const o=!!prize&&sdT<=0,sh=sdT>0?(sdT/70|0)%2*2-1:0,cx=25+sh,cy=o?34:30;mid('ŞANS SANDIĞI',14);
   if(o){sprite(SAND.slice(0,4),cx,cy-8);sprite(SAND.slice(3),cx,cy+3);for(const[a,b]of[[4,-2],[9,-4],[14,-2],[6,1],[12,1]])dot(cx+a,cy+b)}else sprite(SAND,cx,cy);
   if(sdT<=0){mid(o?prize:ready()?'GÜNDE BİR KEZ':'YARIN YENİSİ',52);mid(!o&&ready()?'7: AÇ':'7: TAMAM',63);mid('3: MENÜ',73)}}

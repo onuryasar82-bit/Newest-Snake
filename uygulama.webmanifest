@@ -1,0 +1,18 @@
+{
+ "name": "Yılan oyunu",
+ "short_name": "Yılan",
+ "lang": "tr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#a9c022",
+ "theme_color": "#a9c022",
+ "icons": [
+  {
+   "src": "simge.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
