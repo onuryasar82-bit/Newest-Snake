@@ -794,7 +794,8 @@ function fit(c){if(ch||mode==='play'||mode==='pause'||mode==='dead'||mode==='con
  if(wide.matches)rows(18,c||(desk.matches?deskC():16));
  else{$('phone').style.width='';const free=innerHeight-6-($('phone').offsetHeight-cv.offsetHeight);rows(Math.max(17,Math.min(26,Math.floor((free/cv.offsetWidth*W-12)/4))))}size()}
 function size(){const s=Math.max(3,Math.round(cv.clientWidth*(devicePixelRatio||1)/W));cv.width=W*s;cv.height=H*s;draw()}
-const lcdSize=new ResizeObserver(size);lcdSize.observe(cv);addEventListener('resize',()=>{if(mode==='menu')fit()});
+const lcdSize=new ResizeObserver(size);lcdSize.observe(cv);/* Oyun sürerken kare sayısı değişmez ama gövde yeni pencereye göre yeniden ölçülür */
+addEventListener('resize',()=>{if(mode==='menu')fit();else{rows(R,C);size()}});
 function frame(t){const dt=Math.min(t-last,200);last=t;
  if(mode==='play'&&g.limit!==null&&g.limit!==undefined&&!cold()){const a=Math.ceil(g.limit/1000);g.limit-=dt;const b=Math.ceil(g.limit/1000);if(a!==b){dirty=true;if(b<6&&b>0)beep(660,.04)}if(g.limit<=0){g.limit=0;die()}}
  if(mode==='play'){acc+=dt;const v=pace();while(acc>=v&&mode==='play'){acc-=v;step();dirty=true}}
