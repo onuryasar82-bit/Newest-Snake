@@ -43,21 +43,23 @@ button.on,button:active{transform:translateY(.8cqw);box-shadow:inset 0 .5cqw 1cq
 #link{width:88%;height:96px;padding:8px;border:2px solid #1f2a08;background:#dbe88a;color:#1f2a08;resize:none;user-select:text;-webkit-user-select:text}
 h1,#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Geniş ekran: tuşlar ekranın iki yanına geçer, ekran tüm yüksekliği alır */
-@media(min-width:680px){main{padding:6px}#phone{--k:clamp(68px,10vw,110px);width:min(100%,calc((100dvh - 62px)*var(--ar,.81) + 2*var(--k) + 68px))}
-.body{display:grid;grid-template-columns:var(--k) minmax(0,1fr) var(--k);gap:12px;padding:12px;border-radius:56px}
-.glass{grid-area:1/2;padding:10px;border-radius:26px}canvas{outline-width:4px;border-radius:6px}
+@media(min-width:680px){main{padding:0}#phone{--k:clamp(68px,10vw,110px);width:min(100%,calc((100dvh - 30px)*var(--ar,.81) + 2*var(--k) + 48px))}
+.body{display:grid;grid-template-columns:var(--k) minmax(0,1fr) var(--k);gap:12px;padding:6px;border-radius:34px}
+.glass{grid-area:1/2;padding:7px;border-radius:14px}canvas{outline-width:3px;border-radius:6px}
 .pad{display:contents}.pad button{height:min(150px,40%);margin:0;border-radius:34px;flex-wrap:wrap;align-content:center;gap:10px 6px;font-size:26px}.pad b{flex-basis:100%;font-size:42px}
 .pad .kb{grid-area:1/3;align-self:start;margin-top:34px}.pad .ka{grid-area:1/1;align-self:end;margin-bottom:34px}.kb,.ka{box-shadow:inset 0 2px 0 #fff,0 5px 0 color-mix(in srgb,var(--case),#000 60%)}}
 :root{--case:#2c3d66}:root.lit{--bg:#10160a;--snake:#1b2611;--ink:#dbe8a0}.lit canvas{box-shadow:0 0 28px 6px #a6ff5c70}
 .pad[hidden]{display:none!important}.two{transform:rotate(180deg);margin:0 4cqw 3cqw}
 @media(min-width:680px){.two{transform:none}.pad #back{grid-area:1/1;align-self:start;justify-self:stretch;height:30px;margin:0;padding:0;border-radius:15px;font-size:14px}.local .kb{grid-area:1/1}.local .two .kb,.local .two .ka{grid-area:1/3}}
+#full{display:none}
+@media(min-width:680px) and (hover:hover) and (pointer:fine){.pad #full:not([hidden]){display:flex;grid-area:1/3;align-self:end;height:auto;min-height:44px;margin:0 0 34px;padding:6px 4px;border-radius:14px;font-size:14px;font-weight:600;line-height:1.2;color:#fff;background:#0005;box-shadow:inset 0 0 0 1.5px #fff6}.local .pad #full{display:none}}
 </style></head><body>
 <svg id="wall" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-40 720H440V560H120V240H360V80H1000V320H840V640H1120V440"/><rect x="1076" y="360" width="88" height="80"/><rect class="eye" x="1096" y="384" width="18" height="18"/><rect x="1100" y="200" width="24" height="24"/><rect x="1076" y="224" width="24" height="24"/><rect x="1124" y="224" width="24" height="24"/><rect x="1100" y="248" width="24" height="24"/></svg>
 <main>
 <div id="phone"><div class="body">
 <div class="pad two m" id="pad2" hidden><button id="kb2" class="kb" data-k="b2" aria-label="İkinci oyuncu, yukarı veya sağa"><b>3</b><i>↑</i><i>→</i></button><button id="ka2" class="ka" data-k="a2" aria-label="İkinci oyuncu, aşağı veya sola"><b>7</b><i>↓</i><i>←</i></button></div>
 <div class="glass"><h1>Yılan</h1><div class="scr"><canvas id="lcd" role="img" aria-label="Oyun ekranı"></canvas><button id="dare" hidden>Arkadaşına meydan oku</button><textarea id="link" readonly hidden aria-label="Meydan okuma mesajı"></textarea></div></div>
-<div class="pad m" id="pad"><button id="back" hidden></button><button id="kb" class="kb" data-k="b" aria-label="3, yukarı veya sağa dön"><b>3</b><i>↑</i><i>→</i></button><button id="ka" class="ka" data-k="a" aria-label="7, aşağı veya sola dön"><b>7</b><i>↓</i><i>←</i></button></div></div></div>
+<div class="pad m" id="pad"><button id="back" hidden></button><button id="full" hidden>Tam ekran (F)</button><button id="kb" class="kb" data-k="b" aria-label="3, yukarı veya sağa dön"><b>3</b><i>↑</i><i>→</i></button><button id="ka" class="ka" data-k="a" aria-label="7, aşağı veya sola dön"><b>7</b><i>↓</i><i>←</i></button></div></div></div>
 <div id="say" aria-live="polite"></div>
 </main>
 <script>{
@@ -487,6 +489,11 @@ function press(k){
 /* Geri tuşu: menülerde ve duran ekranlarda. Oyun sürerken görünmez ki el çarpmasın; ekrana dokunmak duraklatır */
 function backLbl(){if(mode==='menu')return scr==='main'?'':'Geri';if(['play','dead','pick','cont'].includes(mode)||mode==='duo'&&(D.ph==='go'||D.ph==='count'))return'';return mode==='pause'&&g.daily?'Bitir':'Menü'}
 function goBack(){if(!backLbl())return;dirty=true;if(mode==='menu')menuKey('c');else press('c')}
+/* Bilgisayarda tam ekran: tuş ya da F */
+function full(){try{const e=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();e?.catch?.(()=>{$('full').hidden=true})}catch{$('full').hidden=true}}
+$('full').hidden=!document.fullscreenEnabled;$('full').addEventListener('click',full);$('full').addEventListener('mousedown',e=>e.preventDefault());
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Küçült (F)':'Tam ekran (F)';size()});
+addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)full()});
 $('back').addEventListener('click',goBack);$('back').addEventListener('mousedown',e=>e.preventDefault());
 for(const b of document.querySelectorAll('button[data-k]')){
  b.addEventListener('pointerdown',e=>{if(e.button)return;b.classList.add('on');press(b.dataset.k)});
