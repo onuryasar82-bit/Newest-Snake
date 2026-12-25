@@ -18,7 +18,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Encode Sans S
 #wall path{fill:none;stroke:var(--snake);stroke-width:72;stroke-dasharray:72 8}
 #wall rect{fill:var(--snake)}#wall .eye{fill:var(--bg)}
 main{display:grid;justify-items:center;align-content:center;min-height:100dvh;padding:2px}
-#phone{width:min(100%,max(290px,calc((100dvh - 4px)*.68)));container-type:inline-size;user-select:none;-webkit-user-select:none}
+#phone{width:var(--w,min(100%,max(290px,calc((100dvh - 4px)*.68))));container-type:inline-size;user-select:none;-webkit-user-select:none}
 .body{position:relative;padding:1.4cqw 1.4cqw 4cqw;border-radius:14cqw 14cqw 16cqw 16cqw/9cqw 9cqw 14cqw 14cqw;
 background:linear-gradient(100deg,color-mix(in srgb,var(--case),#fff 18%),var(--case) 22%,color-mix(in srgb,var(--case),#000 14%) 75%,color-mix(in srgb,var(--case),#000 42%));
 box-shadow:inset 0 .8cqw .6cqw color-mix(in srgb,var(--case),#fff 42%),inset 0 -2cqw 2cqw color-mix(in srgb,var(--case),#000 65%),3cqw 4cqw 0 #0004}
@@ -63,7 +63,7 @@ h1,#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(5
 <div id="say" aria-live="polite"></div>
 </main>
 <script>{
-const $=i=>document.getElementById(i),CW=28;let C=16,W=68,R=18,H=84; /* C sütun: 16; bilgisayarda serbest oyunlarda en çok CW */
+const $=i=>document.getElementById(i),CW=36;let C=16,W=68,R=18,H=84; /* C sütun: 16; bilgisayarda en çok CW */
 
 /* --- Piksel yazı tipi: satır başına bit --- */
 const F={A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',J:'11152',K:'55655',L:'44447',O:'75557',P:'65644',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',X:'55255',Y:'55222',Z:'71247',
@@ -116,8 +116,10 @@ function walls(m){const key=m+'-'+R+'-'+C;if(wc[key])return wc[key];const s=new 
  if(m===1)for(let x=4;x<C-4;x++){a(x,3);a(x,R-4)}
  if(m===2)for(const[x,y,i,j]of[[2,2,1,1],[C-3,2,-1,1],[2,R-3,1,-1],[C-3,R-3,-1,-1]])for(let k=0;k<3;k++){a(x+i*k,y);a(x,y+j*k)}
  if(m===3)for(const y of[2,9,R-4])for(let x=4;x<C-4;x+=6)for(let k=0;k<4;k++)a(x+k%2,y+(k>>1));
- /* macera bölümleri (18 sıra): [x, y, boy, dikey mi] */
- for(const[x,y,n,v]of MORE[m]||[])for(let k=0;k<n;k++)a(v?x:x+k,v?y+k:y);
+ /* macera bölümleri (18 sıra): [x, y, boy, dikey mi]. Geniş alanda soldaki parça solda, sağdaki sağda, ortadaki ortada kalır; yatay duvar uzar */
+ const at=x=>x<6?x:x>9?x+C-16:x+((C-16)>>1);
+ if(m===7)for(let x=3;x<C-3;x+=3)for(const y of[2,9,12,15])a(x,y);
+ else for(const[x,y,n,v]of MORE[m]||[])if(v)for(let k=0;k<n;k++)a(at(x),y+k);else for(let k=at(x);k<=at(x+n-1);k++)a(k,y);
  return wc[key]=s}
 const inRock=(k,x,y)=>k.c.some(p=>p[0]===x&&p[1]===y);
 const wall=(x,y)=>g.maze>0&&walls(g.maze).has(y*C+x)||!!g.rocks?.some(k=>k.w<=0&&inRock(k,x,y));
@@ -140,7 +142,7 @@ const readHash=()=>{const m=/^#m([1-9])-(\d\d)(?:x(\d\d))?-([0-9a-f]{1,3})-([0-9
 const today=()=>{const d=new Date;return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const dayName=k=>{const d=new Date(k*864e5);return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')};
 const played=()=>set.day?.k===today();
-function daily(){const k=today();set.st.gun=set.day?.k===k-1?set.st.gun+1:1;set.day={k,score:0};start({level:4,R:18,bonus:true,maze:k%4,seed:(Math.imul(k,2654435761)>>>0)%2e9,score:null,daily:k});award()}
+function daily(){const k=today();set.st.gun=set.day?.k===k-1?set.st.gun+1:1;set.day={k,score:0};start({level:4,R:18,C:broad(),bonus:true,maze:k%4,seed:(Math.imul(k,2654435761)>>>0)%2e9,score:null,daily:k});award()}
 const dareText=()=>mode==='tasi'||mode==='wait'&&!wait&&!SOLO?moveLink():mode==='wait'?`Hadi yılan oynayalım! Linki aç, eşleşince oyun kendiliğinden başlar: ${URL0}#${SOLO&&oda?'oda-'+oda:'duello'}`:mode==='daily'||g.daily?`Yılan günün oyunu ${dayName(set.day.k)}: ${set.day.score} puan. Bugün herkese aynı yemler, tek hak! ${URL0}#gun`:`Yılan oyununda tek canla ${g.first??g.score} puan yaptım. Aynı yemlerle beni geçebilir misin? ${URL0}#m${g.level}-${R}${C>16?'x'+C:''}-${(+g.bonus+2*(g.maze||0)+(g.spOn?8:0)+(g.obOn?16:0)+(g.spOn&&g.pool?32:0)+(g.ev?64:0)+(g.pkOn?128:0)+(g.km?256:0)+(g.jr?512:0)+(g.z2?1024:0)+(g.spOn&&g.pool?.includes(22)?2048:0)).toString(16)}-${g.seed.toString(36)}-${g.first??g.score}`;
 function start(c=null){if(c?.R){ch=c;rows(c.R,c.C||16);size()}else{ch=null;fit()}ch=c;g={seed:c?.seed??(Math.random()*2e9|0),bonus:c?.bonus??set.bonus,target:c?.score??null,maze:c?.maze??set.maze,kind:c?.kind||'',spOn:c?!!c.sp:set.sp,pool:c?c.pool||null:ALL,noM:!!c?.noM,ev:c?c.ev||0:set.ob?3:0,kir:null,dark:0,pkOn:c?!!c.pkOn:set.gs,pk:[],offer:null,km:c?!!c.km:true,kmE:-1,kmc:0,ss:0,jr:c?!!c.jr:set.bol,z2:!c||!!c.z2,cars:null,mud:null,n:0,z:0,ze:0,po:null,sl:null,ht:0,fire:0,fire0:1,mt:null,raid:null,rd:false,bn:null,b:null,me:0,rep:!!c?.rep,jet:0,sh:false,feast:null,ft:0,obOn:c?!!c.ob:set.ob,rocks:[],sp:null,fx:null,mouse:null,wrap:!!c?.wrap,gates:null,limit:c?.limit??null,goal:c?.goal||0,task:c?.task||null,cnt:{B:4,R:0,C:0,F:0,O:0,K:0},no:c?.no??0,log:!c||c.kind==='race'?'':null,gh:c?.log?{s:[[6,6],[5,6],[4,6],[3,6]],i:0,log:c.log}:null,daily:c?.daily||0,lives:c?c.lives||0:3,first:null,grow:0,run:0,badge:false,passed:false,msg:"",s:[[6,6],[5,6],[4,6],[3,6]],d:'right',score:0,eaten:0,m:0,t:0,t0:1,note:0,bug:null,food:null,level:c?.level??set.level,grace:false,rec:false};if(c?.gate)gates();if(c?.boss>=0)newBoss(c.boss);g.food=pick();q=[];acc=0;mode='play';fxp=[];pops=[];set.st.oyun++;tick('oyun');save();$('say').textContent=''}
 /* Modlar */
@@ -148,7 +150,7 @@ function start(c=null){if(c?.R){ch=c;rows(c.R,c.C||16);size()}else{ch=null;fit()
 const modeSimple=()=>start({kind:'simple',maze:0,bonus:false,lives:3}),simple=()=>g?.kind==='simple';
 const mode60=()=>start({kind:'t60',km:true,limit:60000,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL}),modeWrap=()=>start({kind:'wrap',pkOn:set.gs,km:true,wrap:true,lives:3,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL}),modeGate=()=>start({kind:'gate',pkOn:set.gs,km:true,gate:true,maze:0,lives:3,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL});
 const opened=i=>i===0||set.adv[i-1]>0;
-function chapter(i){const[maze,goal,level,f]=ADV[i];start({kind:'adv',km:true,no:i,R:18,maze,goal,level,wrap:!!(f&1),gate:!!(f&2),sp:!!(f&4),ob:!!(f&8),pool:ALL,bonus:true,lives:2})}
+function chapter(i){const[maze,goal,level,f]=ADV[i];start({kind:'adv',km:true,no:i,R:18,C:broad(),maze,goal,level,wrap:!!(f&1),gate:!!(f&2),sp:!!(f&4),ob:!!(f&8),pool:ALL,bonus:true,lives:2})}
 /* Jeton: böcek, fare 1; her 5 yem 1; görev 3 (bölge sonu 10); günlük görev 15 */
 const coin=n=>{set.jet+=n;if(g)g.jet=(g.jet||0)+n};
 const DAY=[['yem','YEM',[40,60,80]],['fare','FARE',[3,4,5]],['bocek','BÖCEK',[3,4,5]],['ozel','ÖZEL',[8,10,12]],['yol','GÖREV',[1,2,3]],['puan','PUAN',[200,300,400]],['oyun','OYUN',[3,4,5]]];
@@ -219,17 +221,17 @@ const UNIT={Y:['YEM','YEM YE'],S:['YEM','YEM YE'],P:['PUAN','PUAN YAP'],B:['BOY'
 /* Her bölge yeni özel yemler tanıtır (ilki görev kartında yazar) */
 const NEW=[[],[5,3],[4,6,17],[1,0,2,15],[7,16],[8,11,22],[9,19],[10,21],[12,14],[]];
 function duty(i){const w=i/10|0,p=i%10,[name,f,mz,ty]=YOL[w],level=i<20?3:i<55?4:5,t=ty[p],maze=mz[p%mz.length];
- if(p===9)return{name:BOSS[w][0],boss:BOSS[w][1],task:[['X',5+w*.35|0]],nw:'',cfg:{kind:'yol',no:i,R:18,maze:0,level,task:[['X',5+w*.35|0]],wrap:w===2||w===6,sp:w>0,noM:true,pool:NEW.slice(0,w+1).flat(),bonus:false,lives:2,boss:w,km:true}};
+ if(p===9)return{name:BOSS[w][0],boss:BOSS[w][1],task:[['X',5+w*.35|0]],nw:'',cfg:{kind:'yol',no:i,R:18,C:broad(),maze:0,level,task:[['X',5+w*.35|0]],wrap:w===2||w===6,sp:w>0,noM:true,pool:NEW.slice(0,w+1).flat(),bonus:false,lives:2,boss:w,km:true}};
  const need={Y:6+w*1.4+p*.4,S:5+w*.8,P:Math.round(level*(18+w*6+p*2)/10)*10,B:9+w*1.7+p*.4,R:4+w*.6,C:1+w/3,F:1+w/3,O:2.5+w*.4,K:8+w},n=c=>[c,need[c]|0];
  const task=p===9?[n(ty[9]),n(ty[10])]:[n(t)];
- return{name,task,nw:p?'':w===5?'YENİ: KİRPİ':w===9?'YENİ: KARANLIK':NEW[w].length?'YENİ: '+SPN[NEW[w][0]]:'',cfg:{kind:'yol',no:i,R:18,maze,level,task,wrap:!!(f&1),gate:!!(f&2),sp:w>0&&!task.some(a=>a[0]==='C'),noM:!(f&4),ev:(w>4?1:0)+(w>8?2:0),pool:NEW.slice(0,w+1).flat().filter(k=>k||!task.some(a=>a[0]==='B')),ob:!!(f&8),bonus:true,km:true,lives:t==='S'?0:2,limit:t==='S'?Math.ceil(((need.S|0)*17*SPEED[level-1]/1000*(maze>3?1.25:1)+8)/5)*5000:null}}}
+ return{name,task,nw:p?'':w===5?'YENİ: KİRPİ':w===9?'YENİ: KARANLIK':NEW[w].length?'YENİ: '+SPN[NEW[w][0]]:'',cfg:{kind:'yol',no:i,R:18,C:broad(),maze,level,task,wrap:!!(f&1),gate:!!(f&2),sp:w>0&&!task.some(a=>a[0]==='C'),noM:!(f&4),ev:(w>4?1:0)+(w>8?2:0),pool:NEW.slice(0,w+1).flat().filter(k=>k||!task.some(a=>a[0]==='B')),ob:!!(f&8),bonus:true,km:true,lives:t==='S'?0:2,limit:t==='S'?Math.ceil(((need.S|0)*17*SPEED[level-1]/1000*(maze>3?1.25:1)*(broad()+8)/24+8)/5)*5000:null}}}
 const did=t=>t[0]==='Y'||t[0]==='S'?g.eaten:t[0]==='P'?g.score:t[0]==='X'?g.me:g.cnt[t[0]],due=()=>g.task.find(t=>did(t)<t[1])||g.task[g.task.length-1];
 const prog=t=>Math.min(did(t),t[1])+'/'+t[1];
 /* Yarım kalan görev bu telefonda saklanır; menüye dönünce ya da uygulama kapanınca kaldığı adımdan sürer */
 const YK='yilan-yol',dropQ=()=>{try{localStorage.removeItem(YK)}catch{}};
-function keepQ(){if(g?.kind!=='yol'||g.rep||!['play','pause','dead','cont'].includes(mode))return;const c=mode==='dead'||mode==='cont';if(c&&!canGo())return dropQ();try{localStorage.setItem(YK,JSON.stringify({v:1,g,ch,m:c?'cont':'pause'}))}catch{}}
+function keepQ(){if(g?.kind!=='yol'||g.rep||!['play','pause','dead','cont'].includes(mode))return;const c=mode==='dead'||mode==='cont';if(c&&!canGo())return dropQ();try{localStorage.setItem(YK,JSON.stringify({v:1,g,ch,C,R,m:c?'cont':'pause'}))}catch{}}
 function quest(){let o=null;try{o=JSON.parse(localStorage.getItem(YK)||'null')}catch{}
- if(o?.v===1&&o.g?.no===set.yol&&Array.isArray(o.g.s)&&o.g.s.length>3&&o.g.cnt&&o.g.food&&o.ch?.task){ch=o.ch;g=o.g;q=[];acc=0;rows(18);mode=o.m==='cont'?'cont':'pause';contT=performance.now();size()}else mode='brief';dirty=true}
+ if(o?.v===1&&o.g?.no===set.yol&&Array.isArray(o.g.s)&&o.g.s.length>3&&o.g.cnt&&o.g.food&&o.ch?.task){ch=o.ch;g=o.g;q=[];acc=0;rows(o.R===18||!o.R?18:o.R,o.C>16&&o.C<=CW?o.C:16);mode=o.m==='cont'?'cont':'pause';contT=performance.now();widen();size()}else mode='brief';dirty=true}
 function duty0(){if(set.yol>99){set.yol=0;save();return}dropQ();start(duty(set.yol).cfg)}
 /* Hayalet: tek canla en iyi klasik oyunun adımları. Harf yön, büyük harf uzama, x makas, y kapı, nokta duraksama, @ ve iki hane geçit çıkışı */
 const GK='yilan-hayalet';let ghost=null;try{const o=JSON.parse(localStorage.getItem(GK)||'null');if(o&&typeof o.log==='string'&&o.R>=15&&o.R<=26&&(!o.C||o.C>=16&&o.C<=CW)&&o.score>0)ghost=o}catch{}
@@ -307,7 +309,7 @@ function order(){if(ordK!==g.seed){ordK=g.seed;const r=rng(g.seed*3+5|0),l=[1,2,
 const inMud=()=>!!g.mud?.some(p=>p[0]===g.s[0][0]&&p[1]===g.s[0][1]);
 /* Mekana girince kurulanlar: şehirde arabalar, bataklıkta çamur, sarayda geçit */
 function scene(){const z=zt();g.cars=g.mud=null;g.gates=null;
- if(z===6){const l=[];for(const[y,x,d]of[[3,2,1],[3,10,1],[9,13,-1],[R-4,5,1],[R-4,13,1],...C>21?[[3,19,1],[9,5,-1],[9,21,-1],[R-4,20,1]]:[]]){const c={x,y,d};if(carC(c).every(([a,b])=>far(a,b)>3&&!g.s.some(p=>p[0]===a&&p[1]===b)))l.push(c)}g.cars=l;if(g.food&&onCar(...g.food)){g.food=null;g.food=pick()}}
+ if(z===6){const l=[];for(const[y,x,d]of[[3,2,1],[3,10,1],[9,13,-1],[R-4,5,1],[R-4,13,1],...C>21?[[3,19,1],[9,5,-1],[9,21,-1],[R-4,20,1]]:[],...C>30?[[3,28,1],[9,29,-1],[R-4,28,1]]:[]]){const c={x,y,d};if(carC(c).every(([a,b])=>far(a,b)>3&&!g.s.some(p=>p[0]===a&&p[1]===b)))l.push(c)}g.cars=l;if(g.food&&onCar(...g.food)){g.food=null;g.food=pick()}}
  if(z===7){const m=new Map,r=rng(g.seed+g.z*311|0);for(let i=0;i<Math.round(C*.375);i++){const a=2+r()*(C-4)|0,b=2+r()*(R-4)|0;for(let y=-1;y<2;y++)for(let x=-2;x<3;x++)if(Math.abs(x)+Math.abs(y)<3)m.set((a+x)+','+(b+y),[a+x,b+y])}g.mud=[...m.values()].filter(([x,y])=>x>=0&&y>=0&&x<C&&y<R)}
  if(z===8)gates()}
 function carStep(){for(const c of g.cars){const x=(c.x+c.d+C)%C;if(!g.s.some(p=>p[0]===x&&p[1]===c.y)&&!g.cars.some(o=>o!==c&&carC(o).some(p=>p[0]===x&&p[1]===c.y)))c.x=x}}
@@ -543,10 +545,10 @@ function unpack(t){let o;try{o=JSON.parse(decodeURIComponent(escape(atob(t.repla
    oyunu yürütür (host) ve durumu presence ile yayınlar, öteki (guest) yalnızca bastığı yönleri yollar. */
 let D=null,wait='',room=null,vs=null,vsT=0,goneT=0,netT=0,seq=0,pend=[],quitT=0;
 const offline=()=>D.on==='local'||D.on==='bot',me=()=>D.on==='guest'?1:0,same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
-function round(){D.s=[[[6,4],[5,4],[4,4],[3,4]],[[9,R-5],[10,R-5],[11,R-5],[12,R-5]]];D.d=['right','left'];D.q=[[],[]];D.gr=[false,false];D.sc=[0,0];D.n=0;D.win=-1;D.rdy=[false,false];D.r++;D.ph='count';D.cd=2700;D.seed=Math.random()*2e9|0;D.food=null;D.food=duoFood();acc=0;publish()}
+function round(){D.s=[[[6,4],[5,4],[4,4],[3,4]],[7,6,5,4].map(i=>[C-i,R-5])];D.d=['right','left'];D.q=[[],[]];D.gr=[false,false];D.sc=[0,0];D.n=0;D.win=-1;D.rdy=[false,false];D.r++;D.ph='count';D.cd=2700;D.seed=Math.random()*2e9|0;D.food=null;D.food=duoFood();acc=0;publish()}
 function duoFood(){const a=[];for(let y=0;y<R;y++)for(let x=0;x<C;x++)if(!D.s.some(s=>s.some(p=>p[0]===x&&p[1]===y)))a.push([x,y]);return a[Math.random()*a.length|0]}
 const newD=on=>({on,r:0,wins:[0,0],lv:set.level,ack:0,s:[[],[]],d:['right','left'],q:[[],[]],sc:[0,0],n:0,win:-1,rdy:[false,false],ph:'count',cd:2700,food:[8,8]});
-function startLocal(){$('pad2').hidden=false;document.querySelector('.body').classList.add('local');fit(16);D=newD('local');mode='duo';round()}
+function startLocal(){$('pad2').hidden=false;document.querySelector('.body').classList.add('local');fit();D=newD('local');mode='duo';round()}
 const ref=i=>D.on==='guest'?(pend.length?pend[pend.length-1][1]:D.nd||D.d[1]):D.q[i][D.q[i].length-1]||D.d[i];
 const FLIP={up:'down',down:'up',left:'right',right:'left'};
 function duoKey(k,i){
@@ -568,7 +570,7 @@ function duoKey(k,i){
   if(offline())round();else{D.rdy[me()]=true;if(D.on==='guest')room.presence({rd:D.r}).catch(()=>{});else{publish();rematch()}}}
 }
 const rematch=()=>{if(D.rdy[0]&&D.rdy[1])round()};
-function startBot(n){fit(16);D=newD('bot');D.bot=n;mode='duo';round()}
+function startBot(n){fit();D=newD('bot');D.bot=n;mode='duo';round()}
 /* Rakip: yeme giden en kısa yolu arar; ORTA sıkışınca, ZOR her adımda kaçacak alanı da hesaplar */
 function think(){const s=D.s[1],foe=D.s[0],k=(x,y)=>y*C+x,full=new Set([...s.slice(0,-1),...foe].map(p=>k(p[0],p[1]))),ok=(x,y)=>x>=0&&y>=0&&x<C&&y<R&&!full.has(k(x,y));
  const near=d=>[s[0][0]+DIR[d][0],s[0][1]+DIR[d][1]],opt=Object.keys(DIR).filter(d=>ok(...near(d)));if(!opt.length)return D.d[1];
@@ -785,17 +787,23 @@ function draw(){
 }
 /* Dar ekranda sıra sayısı kalan yüksekliğe göre seçilir; oyun sürerken değişmez */
 const wide=matchMedia('(min-width:680px)');
-function rows(n,c=16){R=n;C=c;W=4+C*4;H=12+R*4;const f=$('phone');f.style.width='';f.style.setProperty('--ar',W/H);cv.style.aspectRatio=W+'/'+H;
- const max=innerHeight-4;if(!wide.matches&&f.offsetHeight>max+2)f.style.width=f.offsetWidth*max/f.offsetHeight+'px'}
-/* Bilgisayarda serbest oyunlar pencereye sığdığı kadar geniş açılır; görev, macera, günün oyunu ve düello hep 16 sütun */
+function rows(n,c=16){R=n;C=c;W=4+C*4;H=12+R*4;const f=$('phone');f.style.removeProperty('--w');f.style.setProperty('--ar',W/H);cv.style.aspectRatio=W+'/'+H;
+ const max=innerHeight-4;if(!wide.matches&&f.offsetHeight>max+2)f.style.setProperty('--w',f.offsetWidth*max/f.offsetHeight+'px')}
+/* Bilgisayarda her oyun pencereye sığdığı kadar geniş açılır; yalnız internet düellosu iki tarafta aynı olsun diye 16 sütun */
 const desk=matchMedia('(min-width:680px) and (hover:hover) and (pointer:fine)');
-const deskC=()=>{const k=Math.max(68,Math.min(110,innerWidth*.1));return Math.max(16,Math.min(CW,Math.floor(((innerWidth-2*k-52)/(innerHeight-30)*84-4)/4)))};
-function fit(c){if(ch||mode==='play'||mode==='pause'||mode==='dead'||mode==='cont')return;
- if(wide.matches)rows(18,c||(desk.matches?deskC():16));
- else{$('phone').style.width='';const free=innerHeight-6-($('phone').offsetHeight-cv.offsetHeight);rows(Math.max(17,Math.min(26,Math.floor((free/cv.offsetWidth*W-12)/4))))}size()}
+const deskC=(n=18)=>{const k=Math.max(68,Math.min(110,innerWidth*.1));return Math.max(16,Math.min(CW,Math.floor(((innerWidth-2*k-52)/(innerHeight-30)*(12+n*4)-4)/4)))};
+const broad=()=>wide.matches&&desk.matches?deskC():16;
+/* Dar pencerede başlamış oyun, pencere büyüyünce sağa (gerekirse aşağı) doğru genişler. Hayalet yarışı ve meydan okuma aynı alanda kalmalı */
+function widen(){if(!wide.matches||!desk.matches||D||!g||g.gh||g.target!==null||g.kind==='race'||!['play','pause','dead','cont','pick'].includes(mode))return;
+ const a=R,b=C,n=Math.max(18,R),c=deskC(n);if(c<C+3)return;const hit=()=>g.maze>0&&g.s.some(([x,y])=>walls(g.maze).has(y*C+x));
+ const was=hit();rows(n,c);if(!was&&hit()){rows(a,b);return}
+ g.log=null;if(g.maze>0){const w=(x,y)=>walls(g.maze).has(y*C+x);if(g.food&&w(...g.food))g.food=pick();if(g.sp&&[0,1].some(i=>w(g.sp.x+i,g.sp.y)||w(g.sp.x+i,g.sp.y+1)))g.sp=null;if(g.bug&&(w(g.bug.x,g.bug.y)||w(g.bug.x+1,g.bug.y)))g.bug=null;if(g.mouse&&w(g.mouse.x,g.mouse.y))g.mouse=null;g.rocks=[];g.kir=null}}
+function fit(){if(ch||mode==='play'||mode==='pause'||mode==='dead'||mode==='cont')return;
+ if(wide.matches)rows(18,broad());
+ else{$('phone').style.removeProperty('--w');const free=innerHeight-6-($('phone').offsetHeight-cv.offsetHeight);rows(Math.max(17,Math.min(26,Math.floor((free/cv.offsetWidth*W-12)/4))))}size()}
 function size(){const s=Math.max(3,Math.round(cv.clientWidth*(devicePixelRatio||1)/W));cv.width=W*s;cv.height=H*s;draw()}
 const lcdSize=new ResizeObserver(size);lcdSize.observe(cv);/* Oyun sürerken kare sayısı değişmez ama gövde yeni pencereye göre yeniden ölçülür */
-addEventListener('resize',()=>{if(mode==='menu')fit();else{rows(R,C);size()}});
+addEventListener('resize',()=>{if(mode==='menu')fit();else{rows(R,C);widen();size()}});
 function frame(t){const dt=Math.min(t-last,200);last=t;
  if(mode==='play'&&g.limit!==null&&g.limit!==undefined&&!cold()){const a=Math.ceil(g.limit/1000);g.limit-=dt;const b=Math.ceil(g.limit/1000);if(a!==b){dirty=true;if(b<6&&b>0)beep(660,.04)}if(g.limit<=0){g.limit=0;die()}}
  if(mode==='play'){acc+=dt;const v=pace();while(acc>=v&&mode==='play'){acc-=v;step();dirty=true}}
@@ -807,6 +815,6 @@ function frame(t){const dt=Math.min(t-last,200);last=t;
 /* Sayfa güncellenirse oyun duraklatılmış olarak geri gelir */
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({v:4,ch,R,C,g,mode,sel}));
-const boot=d=>{if(d?.v===4&&d.g&&['play','pause','dead','cont','win','over','pick'].includes(d.mode)){g=d.g;ch=d.ch;mode=d.mode==='play'?'pause':d.mode==='dead'?canGo()?'cont':'over':d.mode}look();if(mode==="menu"){fit();invite()}else{rows(d.R||18,d.C||16);size()}dirty=true;requestAnimationFrame(frame)};
+const boot=d=>{if(d?.v===4&&d.g&&['play','pause','dead','cont','win','over','pick'].includes(d.mode)){g=d.g;ch=d.ch;mode=d.mode==='play'?'pause':d.mode==='dead'?canGo()?'cont':'over':d.mode}look();if(mode==="menu"){fit();invite()}else{rows(d.R||18,d.C||16);widen();size()}dirty=true;requestAnimationFrame(frame)};
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }</script></body></html>
