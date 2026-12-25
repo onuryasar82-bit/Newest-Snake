@@ -460,10 +460,9 @@ function press(k){
  if(mode==='duel'){if(k==='ok')start(ch);else if(k==='c')toMenu();return}
  if(mode==='over'){if(k==='ok')g.daily?toMenu():g.kind==='race'?race():start(ch);else if(k==='c')toMenu()}
 }
-/* Geri tuşu: her ekranda ne yapacağını yazar. Oyunda önce duraklatır, internet düellosunda çıkmadan önce sorar */
-function backLbl(){if(mode==='menu')return scr==='main'?'':'Geri';if(mode==='dead')return'';if(mode==='play'||mode==='pick')return'Duraklat';
- if(mode==='cont'||mode==='pause'&&g.daily)return'Bitir';if(mode==='duo'&&D.ph==='go')return offline()?'Duraklat':'Çık';return'Menü'}
-function goBack(){dirty=true;if(!backLbl())return;if(mode==='menu')menuKey('c');else if(mode==='pick')mode='pause';else if(mode==='play')press('ok');else if(mode==='duo'&&D.ph==='go')duoKey('ok',0);else press('c')}
+/* Geri tuşu: menülerde ve duran ekranlarda. Oyun sürerken görünmez ki el çarpmasın; ekrana dokunmak duraklatır */
+function backLbl(){if(mode==='menu')return scr==='main'?'':'Geri';if(['play','dead','pick','cont'].includes(mode)||mode==='duo'&&(D.ph==='go'||D.ph==='count'))return'';return mode==='pause'&&g.daily?'Bitir':'Menü'}
+function goBack(){if(!backLbl())return;dirty=true;if(mode==='menu')menuKey('c');else press('c')}
 $('back').addEventListener('click',goBack);$('back').addEventListener('mousedown',e=>e.preventDefault());
 for(const b of document.querySelectorAll('button[data-k]')){
  b.addEventListener('pointerdown',e=>{if(e.button)return;b.classList.add('on');press(b.dataset.k)});
@@ -709,7 +708,7 @@ function draw(){
  if($('dare').dataset.l!==lbl){$('dare').dataset.l=lbl;$('dare').hidden=!can;$('dare').textContent=lbl;$('link').hidden=true}if(!can)$('link').hidden=true;
  const live=mode==='duo'&&(D.ph==='go'||D.ph==='count'),hv=d=>DIR[d][0]?'h':'v';
  $('pad').className='pad '+(live?hv(ref(me())):mode!=='play'?'m':hv(q[q.length-1]||g.sl||g.d));$('pad2').className='pad two '+(live?hv(ref(1)):'m');
- const bl=backLbl();if($('back').dataset.l!==bl){$('back').dataset.l=bl;$('back').textContent=(bl==='Duraklat'?'':'‹ ')+bl;$('back').hidden=!bl}
+ const bl=backLbl();if($('back').dataset.l!==bl){$('back').dataset.l=bl;$('back').textContent='‹ '+bl;$('back').hidden=!bl}
  px.fill(0);
  if(mode==='menu')menuDraw();
  else if(mode==='daily')panel(played()?['GÜNÜN OYUNU',dayName(today()),'PUANIN: '+set.day.score,'YARIN YENİSİ','3: MENÜ']:['GÜNÜN OYUNU',dayName(today()),'TEK HAK VAR','7: BAŞLA','3: MENÜ'],-6);
