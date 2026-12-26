@@ -200,7 +200,7 @@ function harman0(a,b){if(bosMu(a))return{...b,basla:true};const A=a.xp>=b.xp?a:b
   for(const k of['xp','jeton','bilet','biletK','gecitK'])o[k]=A[k];for(const k of['dogru','rekor','yemS','avS'])o[k]=Math.max(a[k]||0,b[k]||0);o.gece=a.gece||b.gece;
   o.own=[...new Set([...a.own,...b.own])];o.rozet=[...new Set([...a.rozet,...b.rozet])];o.kelSil=[...new Set([...a.kelSil||[],...b.kelSil||[]])];
   const kk=new Map;for(const x of[...a.kelime,...b.kelime])kk.set(x.b+':'+x.w,x);o.kelime=[...kk].filter(([k])=>!o.kelSil.includes(k)).map(x=>x[1]);
-  o.gun={...b.gun};for(const g in a.gun){const x=a.gun[g],y=b.gun[g];o.gun[g]=y?{k:Math.max(x.k,y.k),s:Math.max(x.s,y.s),...(x.h||y.h?{h:true}:{})}:x}
+  o.gun={...b.gun};for(const g in a.gun){const x=a.gun[g],y=b.gun[g];o.gun[g]=y?{k:Math.max(x.k,y.k),s:Math.max(x.s,y.s),t:Math.max(x.t??x.k,y.t??y.k),...(x.h||y.h?{h:true}:{})}:x}
   return o}
 function bulutYaz(ms=4000){if(!BU.kok||S.ayar.hesap===false)return;const v=Date.now()+ms;if(BU.t&&BU.v>Date.now()&&BU.v<v)return;clearTimeout(BU.t);BU.v=v;BU.t=setTimeout(bulutIt,ms)}
 async function bulutIt(){if(BU.mesgul)return void(BU.tekrar=true);const j=JSON.stringify({...S,z:0,acik:''});if(j===BU.son)return;BU.mesgul=true;
@@ -531,13 +531,15 @@ function sayfa(i,w=-1){O.i=i;$('akis').style.transform=`translateX(${-i*O.G}px)`
   $('okuad').textContent=`Sayfa ${Math.floor(q.pos/SAYFA)+1} / ${Math.ceil(K.w/SAYFA)}`;
   O.acc=0;O.t0=document.hidden?0:performance.now();O.wi=O.bas[i];for(const s of $('akis').querySelectorAll('.y'))s.classList.remove('y');
   // Kurt bu sayfada durdurulduysa aynı kelimeden sürer; yürürken yeni sayfaya geçtiyse baştan başlar
-  const kw=(q.kw??-1)-O.w0;if(kw>O.bas[i]&&kw<O.bas[i+1]&&(!O.git||w>=0)){O.wi=kw;O.acc=(q.ks||0)*1000;for(let j=O.bas[i];j<kw;j++)O.sp[j].classList.add('y')}else if(O.git)q.kw=O.w0+O.bas[i];
+  const kw=(q.kw??-1)-O.w0;if(kw>O.bas[i]&&kw<O.bas[i+1]&&(!O.git||w>=0)){O.wi=kw;O.acc=(q.ks||0)*1000;for(let j=O.bas[i];j<kw;j++)O.sp[j].classList.add('y')}else if(O.git)q.kw=O.w0+O.bas[i];O.say=O.wi;
   if(O.git||O.wi>O.bas[i])kuyruk();satirlar();kurtCiz();tusYaz();sayac()}
 // Önceki sayfada başlayıp bu sayfaya bölünen kelimenin devamı da yenmiş görünsün
 function kuyruk(){const s=O.sp?.[O.bas[O.i]-1];if(!s)return;const r=[...s.getClientRects()].at(-1);if(r&&Math.floor((r.left-$('akis').getBoundingClientRect().left+1)/O.G)===O.i)s.classList.add('y')}
-// Bugüne kadarki toplam + kurdun bu sayfada yediği, daha önce sayılmamış kelimeler
-function sayac(){const a=O.w0+O.bas[O.i],b=O.w0+Math.min(O.bas[O.i+1],Math.floor(O.wi)),q=kayit(K.id);let n=Math.max(0,b-a);if(n)for(const[x,y]of q.iv)n-=Math.max(0,Math.min(b,y)-Math.max(a,x));
-  for(const g in S.gun)n+=S.gun[g].k;const t=n.toLocaleString('tr')+' kelime';if($('okusay').textContent!==t)$('okusay').textContent=t}
+// Toplam okunan kelime: kurt yedikçe hemen, elle okununca sayfa çevrilince artar; tekrar okunan da sayılır, hiç geri gitmez.
+// gun.t o gün okunan bütün kelimeler, gun.k yalnızca ilk kez okunanlar (hedef, puan ve sayfa bundan)
+const toplamK=()=>Object.values(S.gun).reduce((n,g)=>n+(g.t??g.k),0);
+function say(i){i=Math.min(i,O.bas[O.i+1]);if(i>O.say){const g=S.gun[gunK()]??={k:0,s:0};g.t=(g.t??g.k)+i-O.say;O.say=i}}
+function sayac(){say(Math.floor(O.wi));const t=toplamK().toLocaleString('tr')+' kelime';if($('okusay').textContent!==t)$('okusay').textContent=t}
 function kurtYaz(ms){if(O.mesgul||!K||!O.sp?.length)return;const i=Math.floor(O.wi);if(i<O.bas[O.i]||i>=O.bas[O.i+1])return;const q=kayit(K.id);q.kw=q.pos=O.yerim=O.w0+i;q.sec=O.p;q.ks=gecen();q.t=Date.now();save(ms)}
 const gecen=()=>(O.acc+(O.t0?performance.now()-O.t0:0))/1000;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(O.t0)O.acc+=performance.now()-O.t0;O.t0=0;kurtDur();if(av.ac)av.dur=true}else if(ekran==='oku'&&!$('kutu').open){O.t0=performance.now();navigator.wakeLock?.request('screen').catch(()=>{})}});
@@ -545,9 +547,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(O.t0)O.
 function ye(){ // sayfadan ileri çıkarken: okunduysa say
   const a=O.w0+O.bas[O.i],b=O.w0+O.bas[O.i+1],n=b-a,sn=gecen();if(!n)return;
   if(n>25&&sn<n/12){haber('Çok hızlı geçtin, kurt yiyemedi');return} // dakikada 720 kelimeden hızlı
+  say(O.bas[O.i+1]);
   const q=kayit(K.id);let yeni=n;for(const[x,y]of q.iv)yeni-=Math.max(0,Math.min(b,y)-Math.max(a,x));
   const l=[...q.iv,[a,b]].sort((x,y)=>x[0]-y[0]),o=[];for(const v of l){const t=o.at(-1);if(t&&v[0]<=t[1])t[1]=Math.max(t[1],v[1]);else o.push([...v])}q.iv=o;
-  if(yeni<=0)return;
+  if(yeni<=0){save();sayac();return}
   const g=S.gun[gunK()]??={k:0,s:0},once=Math.floor(g.k/SAYFA),sv=seviye(),un=unvan(),t=Math.min(sn,n/40*60+3)*yeni/n;
   q.ilk??=gunK();q.sonGun=gunK();g.k+=yeni;g.s+=t;q.sn+=t;S.xp+=yeni/25;S.gecitK+=yeni;S.biletK+=yeni;
   const p=Math.floor(g.k/SAYFA);S.jeton+=p-once;
@@ -674,7 +677,7 @@ const ROZET=[['ilk','İlk lokma','1 sayfa oku',()=>toplam()[0]>=SAYFA],['s3','Al
 const bitS=()=>Object.values(S.kitap).filter(k=>k.bitti).length;
 function rozetler(){const o=[];for(const[id,ad,,f]of ROZET)if(!S.rozet.includes(id)&&f()){S.rozet.push(id);S.jeton+=5;o.push('Rozet: '+ad)}return o}
 function karne(){goster('karne');const[k,s]=toplam();$('unvan').textContent=`${unvan()}, seviye ${seviye()}`;
-  $('sayilar').replaceChildren(...[[k.toLocaleString('tr'),'kelime okudun'],[seri(),'günlük seri'],[Math.floor(k/SAYFA),'sayfa'],[s>=5940?Math.round(s/3600)+' sa':Math.round(s/60)+' dk','okuma'],[s>60?Math.round(k/s*60):'-','kelime / dakika'],[Object.values(S.gun).filter(g=>g.k>=SAYFA).length,'okuma günü'],[Object.values(S.kitap).filter(k=>k.ad&&k.ad!=='Kurdun ilk kitabı').length,'eklenen kitap'],[bitS(),'biten kitap'],[S.jeton,'jeton']].map(([a,b])=>{const d=el('div');d.append(el('b','',a),b);return d}));
+  $('sayilar').replaceChildren(...[[toplamK().toLocaleString('tr'),'kelime okudun'],[seri(),'günlük seri'],[Math.floor(k/SAYFA),'sayfa'],[s>=5940?Math.round(s/3600)+' sa':Math.round(s/60)+' dk','okuma'],[s>60?Math.round(k/s*60):'-','kelime / dakika'],[Object.values(S.gun).filter(g=>g.k>=SAYFA).length,'okuma günü'],[Object.values(S.kitap).filter(k=>k.ad&&k.ad!=='Kurdun ilk kitabı').length,'eklenen kitap'],[bitS(),'biten kitap'],[S.jeton,'jeton']].map(([a,b])=>{const d=el('div');d.append(el('b','',a),b);return d}));
   const G=[6,5,4,3,2,1,0].map(n=>[gunV(n).k/SAYFA,n]),mx=Math.max(S.hedef,...G.map(g=>g[0]));
   $('hafta').replaceChildren(...G.map(([v,n])=>{const d=el('div'),t=new Date;t.setDate(t.getDate()-n);const i=el('i');i.style.height=v/mx*130+'px';d.append(el('span','',Math.floor(v)),i,el('span','ince',n?t.toLocaleDateString('tr',{weekday:'short'}):'Bugün'));return d}));
   const tr=g=>g?new Date(g+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'short',year:'numeric'}):'',GE=Object.entries(S.kitap).filter(([,k])=>k.ad&&k.iv.length).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
