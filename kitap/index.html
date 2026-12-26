@@ -115,7 +115,7 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
 
 <main id="oku" hidden>
   <div class="ust"><button id="okucik" aria-label="Kitap sayfasına dön">Geri</button><span id="okubas"><span id="okuad">Sayfa</span><b id="okusay" aria-label="Toplam okunan kelime">0 kelime</b></span><button class="ayarAc" aria-label="Yazı ve ekran ayarları">Aa</button></div>
-  <div id="serit" role="group"><canvas aria-hidden="true"></canvas><div id="haber" role="status" hidden></div></div>
+  <div id="serit"><canvas></canvas><div id="haber" role="status" hidden></div></div>
   <div id="sayfa"><div id="akis"></div><canvas id="kurt"></canvas></div>
   <div id="hizyer"><label for="hizay">Hız</label><button id="yavas" aria-label="Kurdu 1 yavaşlat">-</button><input type="range" id="hizay" aria-label="Kurt hızı" min="80" max="500" step="1"><button id="hizli" aria-label="Kurdu 1 hızlandır">+</button><output id="hizyaz" for="hizay"></output></div>
   <div id="tus"><button id="geri" aria-label="Önceki sayfa">&lt;</button><button id="sal">Kurdu sal</button><button id="sesli" aria-pressed="false">Sesli oku</button><button id="ileri" class="koyu" aria-label="Sonraki sayfa">&gt;</button></div>
@@ -551,7 +551,7 @@ function konfeti(){konf?.remove();const cv=konf=el('canvas');cv.id='konfeti';cv.
 // gun.t o gün okunan bütün kelimeler, gun.k yalnızca ilk kez okunanlar (hedef, puan ve sayfa bundan)
 const toplamK=()=>Object.values(S.gun).reduce((n,g)=>n+(g.t??g.k),0);
 function say(i){i=Math.min(i,O.bas[O.i+1]);if(i>O.say){const g=S.gun[gunK()]??={k:0,s:0};const n=toplamK();g.t=(g.t??g.k)+i-O.say;const y=n+i-O.say;O.say=i;if(Math.floor(y/KONFETI)>Math.floor(n/KONFETI)){haber((Math.floor(y/KONFETI)*KONFETI).toLocaleString('tr')+' kelime okudun!');ezgi(523,659,784,1047);konfeti()}}}
-function sayac(){say(Math.floor(O.wi));const t=toplamK().toLocaleString('tr')+' kelime';if($('okusay').textContent!==t)$('okusay').textContent=t;seritCiz()}
+function sayac(){say(Math.floor(O.wi));const t=toplamK().toLocaleString('tr')+' kelime';if($('okusay').textContent!==t)$('okusay').textContent=t}
 function kurtYaz(ms){if(O.mesgul||!K||!O.sp?.length)return;const i=Math.floor(O.wi);if(i<O.bas[O.i]||i>=O.bas[O.i+1])return;const q=kayit(K.id);q.kw=q.pos=O.yerim=O.w0+i;q.sec=O.p;q.ks=gecen();q.t=Date.now();save(ms)}
 const gecen=()=>(O.acc+(O.t0?performance.now()-O.t0:0))/1000;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(O.t0)O.acc+=performance.now()-O.t0;O.t0=0;kurtDur();if(av.ac)av.dur=true}else if(ekran==='oku'&&!$('kutu').open){O.t0=performance.now();navigator.wakeLock?.request('screen').catch(()=>{})}});
@@ -589,12 +589,9 @@ async function bitti(){kurtDur();
 
 const habQ=[];let habT=0;function haber(t){habQ.push(t);if(!habT)habG()}
 function habG(){const t=habQ.shift();$('haber').hidden=!t;habT=0;if(t){$('haber').textContent=t;habT=setTimeout(habG,1900)}}
-// Üst çubuk kitaptaki yerdir: kurt soldan başlar, yemler kitabın son kelimesine kadar dizilir
-let seritH='';
-function seritCiz(){const w=$('serit').clientWidth;if(!w||!K?.w)return;const s=24,c=Math.floor(w/s),f=Math.max(0,Math.min(1,(O.w0+O.wi)/K.w)),h=1+Math.floor(f*(c-2)*3+1e-6)/3,a=[h,w,K.id,S.ayar.tema,devicePixelRatio].join();if(a===seritH)return;seritH=a;
-  $('serit').ariaLabel='Kitabın yüzde '+Math.floor(f*100)+' kadarındasın';const x=tuval($('serit').firstChild,w,30);x.translate((w-c*s)/2,3);
-  x.fillStyle=renk('--yem');for(let p=c-1;p>h+.99||f<1&&p===c-1;p-=2)nokta(x,s,p,0,YEM);
-  x.fillStyle=renk('--ink');for(let i=0;i<h*3-.5;i++)nokta(x,s,i/3,0,[[0,1],[0,2]]);nokta(x,s,h,0,KAFA)}
+function seritCiz(){const cv=$('serit').firstChild,w=$('serit').clientWidth;if(!w)return;const s=24,c=Math.floor(w/s),x=tuval(cv,w,30),f=Math.min(1,gunV().k/SAYFA/S.hedef),h=Math.min(c-1,Math.round(2+f*(c-3)));x.translate((w-c*s)/2,3);
+  x.fillStyle=renk('--yem');const n=Math.min(S.hedef,c-3);for(let i=1;i<=n;i++){const p=Math.round(2+i/n*(c-3));if(p>h)nokta(x,s,p,0,YEM)}
+  x.fillStyle=renk('--ink');for(let i=0;i<h;i++)nokta(x,s,i,0,[[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]]);nokta(x,s,h,0,KAFA)}
 
 /* Satırların üstünde yürüyen kurt */
 function satirlar(){const R=$('sayfa').getBoundingClientRect();O.sat=[];O.yer=[];O.ort=0;for(let i=O.bas[O.i];i<O.bas[O.i+1];i++)O.ort+=O.sp[i].textContent.length+2;O.ort/=Math.max(1,O.bas[O.i+1]-O.bas[O.i]);
