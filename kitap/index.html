@@ -45,7 +45,7 @@ button:disabled{opacity:.4;cursor:default}
 #bolumler button:active{background:var(--ink)}
 #bolumler span:last-child{flex:none}
 /* Okuma */
-#oku{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:8px 16px;gap:8px;max-width:760px;margin:auto}
+#oku{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;padding:8px 16px;gap:8px;max-width:760px;margin:auto}
 #oku .ust{flex-wrap:nowrap}#oku .ust button{min-height:44px;padding:2px 12px}
 #okuad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;text-align:center}
 #serit{height:30px;position:relative}#serit canvas{width:100%;height:30px}
@@ -62,8 +62,11 @@ button:disabled{opacity:.4;cursor:default}
 .yem{all:unset;display:inline-block;width:.95em;height:.95em;margin:0 .25em;vertical-align:-.12em;cursor:pointer;position:relative;background:conic-gradient(var(--yem) 0 0) 50% 0/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 0 50%/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 100% 50%/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 50% 100%/32% 32% no-repeat}
 .yem::after{content:"";position:absolute;inset:-12px}.yem.bitti{visibility:hidden}
 #kurt{position:absolute;inset:0;pointer-events:none}
-#tus{display:grid;grid-template-columns:1fr auto 1.7fr auto 1fr;gap:8px}#tus button{padding:4px 8px}#tus button[hidden]+#sal{grid-column:2/5}
-#sal{grid-column:3}#sal.genis{grid-column:2/5}#hizli{grid-column:4}#ileri{grid-column:5}
+#tus{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}#tus button{padding:4px 8px}
+#hizyer{display:flex;align-items:center;gap:12px;height:40px}#hizyer span{flex:none}#hizyaz{flex:none;width:2.2em;text-align:right}
+#hizay{flex:1;appearance:none;-webkit-appearance:none;height:40px;margin:0;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,#0000 6px 12px) center/100% 6px no-repeat;cursor:pointer;touch-action:none}
+#hizay::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border:7px solid var(--ink);background:var(--bg);border-radius:0}
+#hizay::-moz-range-thumb{width:12px;height:12px;border:7px solid var(--ink);background:var(--bg);border-radius:0}
 /* Av */
 #av{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;padding:10px 16px;max-width:620px;margin:auto}
 #avkelime{font-size:30px;font-weight:700;text-align:center;letter-spacing:.12em;line-height:1.1;overflow-wrap:anywhere}#avkelime span{opacity:.35}
@@ -108,7 +111,8 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <div class="ust"><button id="okucik" aria-label="Kitap sayfasına dön">Geri</button><span id="okuad"></span><button class="ayarAc" aria-label="Yazı ve ekran ayarları">Aa</button></div>
   <div id="serit"><canvas></canvas><div id="haber" role="status" hidden></div></div>
   <div id="sayfa"><div id="akis"></div><canvas id="kurt"></canvas></div>
-  <div id="tus"><button id="geri" aria-label="Önceki sayfa">&lt;</button><button id="yavas" aria-label="Kurdu yavaşlat" hidden>-</button><button id="sal" class="genis">Kurdu sal</button><button id="hizli" aria-label="Kurdu hızlandır" hidden>+</button><button id="ileri" class="koyu" aria-label="Sonraki sayfa">&gt;</button></div>
+  <label id="hizyer"><span>Kurt hızı</span><input type="range" id="hizay" min="80" max="500" step="10"><output id="hizyaz" for="hizay"></output></label>
+  <div id="tus"><button id="geri" aria-label="Önceki sayfa">&lt;</button><button id="sal">Kurdu sal</button><button id="ileri" class="koyu" aria-label="Sonraki sayfa">&gt;</button></div>
 </main>
 
 <main id="av" hidden>
@@ -146,7 +150,7 @@ const TEMA=[['Klasik','#a9c022','#1b2405','#b3261e',0],['Gece','#12180a','#b9d14
 const UNVAN=[[1,'Yumurta'],[3,'Solucan'],[6,'Kurtçuk'],[10,'Kitap kurdu'],[15,'Yılan'],[21,'Piton'],[28,'Anakonda'],[36,'Ejderha']];
 
 /* --- Kayıt --- */
-const BOS=()=>({hedef:10,gun:{},xp:0,jeton:0,bilet:1,biletK:0,gecitK:0,dogru:0,rekor:0,rozet:[],kelime:[],own:[0,1,2],son:'',ayar:{tema:0,yazi:'piksel',boy:23,ses:true,gecit:true,hiz:240},kitap:{}});
+const BOS=()=>({hedef:10,gun:{},xp:0,jeton:0,bilet:1,biletK:0,gecitK:0,dogru:0,rekor:0,rozet:[],kelime:[],own:[0,1,2],son:'',ayar:{tema:0,yazi:'piksel',boy:23,ses:true,gecit:true,hiz:200},kitap:{}});
 function oku0(t){const b=BOS(),o=JSON.parse(t||'{}');if(!o||typeof o!=='object')return b;return{...b,...o,ayar:{...b.ayar,...o.ayar}}}
 let S;try{S=oku0(localStorage.getItem(ANAHTAR))}catch{S=BOS()}
 const save=()=>{try{localStorage.setItem(ANAHTAR,JSON.stringify(S))}catch{}};
@@ -242,7 +246,7 @@ function kur(k){let w=0;for(const b of k.B){b.w=w;b.n=sayK(b);w+=b.n}
   return{raf:{id,ad:k.ad,yazar:k.yazar,dil:k.dil,kapak:k.kapak,w,toc,t:Date.now()},metin:{id,B:k.B,P,R:k.R}}}
 const koy=k=>depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').put(k.raf);t.objectStore('metin').put(k.metin)});
 
-function ornek(){const O=[['h','Kurt uyanıyor'],['p','Kurt, eski bir rafın en karanlık köşesinde uyandı. Karnı açtı. Etrafına baktı; ne elma vardı ne yaprak. Yalnızca kitaplar vardı, sırt sırta vermiş, tozlu ve suskun kitaplar. En yakındakinin kapağını araladı ve ilk kelimeyi ısırdı.'],['p','Tadı güzeldi. Kelime ağzında dağıldı ve kurt bir boğum uzadı. O gece anladı ki kelimeler yendikçe bitmiyor, okuyanın içinde birikiyordu.'],['p','Sen de sağa dokunduğunda ya da sayfayı sola kaydırdığında kurt o sayfanın kelimelerini yer. Yalnız kurdun bir huyu var: okunmadan geçilen sayfayı yemez. Çok hızlı atlarsan tabağa bakar, omuz silker ve bekler.'],['h','Satırların arasında'],['p','Kurt günlerce okudu. Bazı cümlelerin sonunda küçük, kırmızı yemler buldu. Bunlar dikkatli gözlere bırakılmış ikramlardı. Gördüğünde üzerine dokun; her yem bir jeton eder. Jetonlarla ekranına yeni renkler alırsın.'],['p','Bir akşam kurt sabırsızlandı ve satırların üstünde kendi başına yürümeye başladı. Sağ kenardan çıktı, bir alt satırın solundan girdi. Eski telefonlardaki yılanlar gibi. Onu görmek istersen alttaki düğmeye bas. Sen kelimeleri onun önünden kaçır, o arkandan gelsin. Hızını eksi ve artı ile ayarlarsın.'],['p','Hoşuna giden ya da anlamını bilmediğin bir kelimeye basılı tutarsan kelime kutusuna düşer. Kurt o kelimeleri sonra ava çıkarken kullanır.'],['h','Dolan tahta'],['p','Kurdun her kitap için bir tahtası vardı. Kitaba başladığında tahta boştu. Okuduğu her sayfa bir kareyi doldurdu. Son sayfaya geldiğinde kurt bütün tahtayı kaplamıştı ve gidecek boş yer kalmamıştı.'],['p','Eski oyunda bu, kazanmak demekti. Kurt gülümsedi, son noktayı da yedi ve rafa baktı. Sırada senin kitapların vardı.']];
+function ornek(){const O=[['h','Kurt uyanıyor'],['p','Kurt, eski bir rafın en karanlık köşesinde uyandı. Karnı açtı. Etrafına baktı; ne elma vardı ne yaprak. Yalnızca kitaplar vardı, sırt sırta vermiş, tozlu ve suskun kitaplar. En yakındakinin kapağını araladı ve ilk kelimeyi ısırdı.'],['p','Tadı güzeldi. Kelime ağzında dağıldı ve kurt bir boğum uzadı. O gece anladı ki kelimeler yendikçe bitmiyor, okuyanın içinde birikiyordu.'],['p','Sen de sağa dokunduğunda ya da sayfayı sola kaydırdığında kurt o sayfanın kelimelerini yer. Yalnız kurdun bir huyu var: okunmadan geçilen sayfayı yemez. Çok hızlı atlarsan tabağa bakar, omuz silker ve bekler.'],['h','Satırların arasında'],['p','Kurt günlerce okudu. Bazı cümlelerin sonunda küçük, kırmızı yemler buldu. Bunlar dikkatli gözlere bırakılmış ikramlardı. Gördüğünde üzerine dokun; her yem bir jeton eder. Jetonlarla ekranına yeni renkler alırsın.'],['p','Bir akşam kurt sabırsızlandı ve satırların üstünde kendi başına yürümeye başladı. Sağ kenardan çıktı, bir alt satırın solundan girdi. Eski telefonlardaki yılanlar gibi. Onu görmek istersen alttaki düğmeye bas. Sen kelimeleri onun önünden kaçır, o arkandan gelsin. Hızını alttaki sürgüyle ayarlarsın.'],['p','Hoşuna giden ya da anlamını bilmediğin bir kelimeye basılı tutarsan kelime kutusuna düşer. Kurt o kelimeleri sonra ava çıkarken kullanır.'],['h','Dolan tahta'],['p','Kurdun her kitap için bir tahtası vardı. Kitaba başladığında tahta boştu. Okuduğu her sayfa bir kareyi doldurdu. Son sayfaya geldiğinde kurt bütün tahtayı kaplamıştı ve gidecek boş yer kalmamıştı.'],['p','Eski oyunda bu, kazanmak demekti. Kurt gülümsedi, son noktayı da yedi ve rafa baktı. Sırada senin kitapların vardı.']];
   const B=O.map(([t,x])=>({t,r:[[x,0]]}));return kur({ad:'Kurdun ilk kitabı',yazar:'Kısa bir alıştırma',dil:'tr',B,bas:[0,4,8],toc:[],R:{},kapak:null})}
 
 /* --- Piksel çizim: her kare 3x3 nokta --- */
@@ -381,7 +385,7 @@ function kurtCiz(){const cv=$('kurt'),x=tuval(cv,$('sayfa').clientWidth,$('sayfa
   x.globalAlpha=.42;for(const[c,d]of KAFA)kare(hx-s+c*s,y0-1.5*s+d*s)}
 let kRaf=0,kT=0;
 function kurtDur(){O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
-function tusYaz(){$('sal').textContent=O.git?`Dur (${S.ayar.hiz})`:'Kurdu sal';$('yavas').hidden=$('hizli').hidden=!O.git;$('sal').classList.toggle('genis',!O.git)}
+function tusYaz(){$('sal').textContent=O.git?'Dur':'Kurdu sal';$('hizay').value=S.ayar.hiz;$('hizyaz').textContent=S.ayar.hiz}
 function kurtSal(){if(O.git)return kurtDur();O.git=true;tusYaz();kT=performance.now();kRaf=requestAnimationFrame(yuru)}
 async function yuru(t){if(!O.git)return;const dt=Math.min(100,t-kT)/1000;kT=t;
   if(!O.mesgul){const son=O.bas[O.i+1],i=Math.floor(O.wi);
@@ -390,7 +394,8 @@ async function yuru(t){if(!O.git)return;const dt=Math.min(100,t-kT)/1000;kT=t;
       for(let j=i;j<Math.min(son,Math.floor(O.wi));j++){O.sp[j].classList.add('y');const y=O.sp[j].nextElementSibling;if(y?.classList.contains('yem'))yemYe(y)}kurtCiz()}}
   if(O.git)kRaf=requestAnimationFrame(yuru)}
 const bekle=n=>new Promise(r=>setTimeout(r,n));
-function hiz(d){S.ayar.hiz=Math.max(60,Math.min(700,S.ayar.hiz+d));save();tusYaz()}
+function hiz(d){S.ayar.hiz=Math.max(80,Math.min(500,S.ayar.hiz+d));save();tusYaz()}
+$('hizay').oninput=e=>{S.ayar.hiz=+e.target.value;save();tusYaz()};$('hizay').onpointerup=e=>e.target.blur();
 function yemYe(y){const w=+y.dataset.w,q=kayit(K.id);if(q.yem.includes(w))return;q.yem.push(w);y.classList.add('bitti');S.jeton++;S.yemS=(S.yemS||0)+1;save();bip(660,.05);bip(990,.08,.05);haber('+1 jeton')}
 
 /* Dokunma: sağ ileri, sol geri, basılı tut kelimeyi sakla */
@@ -501,15 +506,15 @@ for(const b of document.querySelectorAll('.eve'))b.onclick=ev;
 $('karneAc').onclick=karne;$('devam').onclick=()=>{K=RAF.find(k=>k.id===S.son);okuAc()};$('avAc').onclick=avBasla;$('kbasla').onclick=()=>okuAc();
 $('sil').onclick=async e=>{if(e.target.textContent==='Kitabı sil'){e.target.textContent='Silmek için yine bas';return}await depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').delete(K.id);t.objectStore('metin').delete(K.id)});if(S.son===K.id)S.son='';save();M=null;ev()};
 $('okucik').onclick=()=>{kurtDur();O.t0=0;kilit?.release?.().catch(()=>{});kitapAc(K)};
-$('geri').onclick=onceki;$('ileri').onclick=ileri;$('sal').onclick=kurtSal;$('yavas').onclick=()=>hiz(-30);$('hizli').onclick=()=>hiz(30);
+$('geri').onclick=onceki;$('ileri').onclick=ileri;$('sal').onclick=kurtSal;
 $('avcik').onclick=()=>{if(av.ac)avSon()};
 addEventListener('keydown',e=>{if($('kutu').open||$('ayar').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
-  if(ekran==='oku'){const f={ArrowRight:ileri,PageDown:ileri,ArrowLeft:onceki,PageUp:onceki,' ':kurtSal,'+':()=>hiz(30),'-':()=>hiz(-30),Escape:()=>$('okucik').click()}[k];if(f&&!e.repeat){e.preventDefault();f()}}
+  if(ekran==='oku'){if(e.target.id==='hizay'&&k!=='Escape'&&k!==' ')return;const f={ArrowRight:ileri,PageDown:ileri,ArrowLeft:onceki,PageUp:onceki,' ':kurtSal,'+':()=>hiz(10),'-':()=>hiz(-10),Escape:()=>$('okucik').click()}[k];if(f&&!e.repeat){e.preventDefault();f()}}
   else if(ekran==='av'){const y={ArrowRight:'r',ArrowLeft:'l',ArrowUp:'u',ArrowDown:'d'}[k];if(y){e.preventDefault();avYon(y)}else if(k==='3')$('t3').onpointerdown();else if(k==='7')$('t7').onpointerdown()}
   else if(k==='Escape'&&ekran!=='ev')ev()});
 
 /* --- Açılış --- */
-if(!S.hiz2){S.hiz2=true;S.ayar.hiz=Math.max(S.ayar.hiz,240);save()} // eski kayıtlarda kurt yavaş kalıyordu
+if(S.hizS!==3){S.hizS=3;S.ayar.hiz=200;save()} // hız sürgüsü geldi, herkes orta hızdan başlar
 tema();
 (async()=>{if(!S.basla){try{const k=ornek();await koy(k);S.basla=true;S.son=k.raf.id;save()}catch{}}await ev();document.fonts.ready.then(()=>ekran==='ev'&&gunAnim())})();
 if('serviceWorker' in navigator&&/\/kitap\/(index\.html)?$/.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
