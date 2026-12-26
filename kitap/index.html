@@ -37,7 +37,7 @@ button:disabled{opacity:.4;cursor:default}
 .ekler{aspect-ratio:2/3;display:grid;gap:8px}.ekler .ekle{aspect-ratio:auto;min-height:0}
 .cubuk{height:12px;border:2px solid var(--ink);padding:2px}.cubuk i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--ink) 0 5px,#0000 5px 6px)}
 .ad{line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#dosya{position:absolute;opacity:0;width:1px;height:1px}
+.ekle input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.ekle:focus-within{outline:3px solid var(--yem)}
 .kitapust{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:start}
 .kitapust>div:last-child{display:grid;gap:8px}
 #bolumler{display:grid}
@@ -140,7 +140,6 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <div class="sira"><button id="ses">Oyun sesi</button><button id="sayfaSesi">Sayfa sesi</button><button id="gecit">Kelime soruları</button></div>
   <fieldset><legend>İlerleme yedeği</legend><p class="ince" style="margin-bottom:8px">Kitap dosyaları yedeğe girmez. Yeni cihazda kodu yapıştır, kitabı yeniden ekle; kaldığın yer geri gelir.</p><textarea id="yedek" aria-label="Yedek kodu" spellcheck="false" placeholder="Kodu buraya yapıştır"></textarea><div class="sira" style="margin-top:8px"><button id="yedekAl">Kodu kopyala</button><button id="yedekVer">Koddan yükle</button></div><p id="yedekDurum" role="status"></p></fieldset>
 </div></dialog>
-<input type="file" id="dosya" multiple tabindex="-1" aria-label="Kitap dosyası seç">
 <div id="birak" hidden>Kitabı bırak</div>
 
 <script>
@@ -255,6 +254,74 @@ const koy=k=>depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').put(k.raf
 function ornek(){const O=[['h','Kurt uyanıyor'],['p','Kurt, eski bir rafın en karanlık köşesinde uyandı. Karnı açtı. Etrafına baktı; ne elma vardı ne yaprak. Yalnızca kitaplar vardı, sırt sırta vermiş, tozlu ve suskun kitaplar. En yakındakinin kapağını araladı ve ilk kelimeyi ısırdı.'],['p','Tadı güzeldi. Kelime ağzında dağıldı ve kurt bir boğum uzadı. O gece anladı ki kelimeler yendikçe bitmiyor, okuyanın içinde birikiyordu.'],['p','Sen de sağa dokunduğunda ya da sayfayı sola kaydırdığında kurt o sayfanın kelimelerini yer. Yalnız kurdun bir huyu var: okunmadan geçilen sayfayı yemez. Çok hızlı atlarsan tabağa bakar, omuz silker ve bekler.'],['h','Satırların arasında'],['p','Kurt günlerce okudu. Bazı cümlelerin sonunda küçük, kırmızı yemler buldu. Bunlar dikkatli gözlere bırakılmış ikramlardı. Gördüğünde üzerine dokun; her yem bir jeton eder. Jetonlarla ekranına yeni renkler alırsın.'],['p','Bir akşam kurt sabırsızlandı ve satırların üstünde kendi başına yürümeye başladı. Sağ kenardan çıktı, bir alt satırın solundan girdi. Eski telefonlardaki yılanlar gibi. Onu görmek istersen alttaki düğmeye bas. Sen kelimeleri onun önünden kaçır, o arkandan gelsin. Hızını alttaki sürgüyle ayarlarsın.'],['p','Hoşuna giden ya da anlamını bilmediğin bir kelimeye basılı tutarsan kelime kutusuna düşer. Kurt o kelimeleri sonra ava çıkarken kullanır.'],['h','Dolan tahta'],['p','Kurdun her kitap için bir tahtası vardı. Kitaba başladığında tahta boştu. Okuduğu her sayfa bir kareyi doldurdu. Son sayfaya geldiğinde kurt bütün tahtayı kaplamıştı ve gidecek boş yer kalmamıştı.'],['p','Eski oyunda bu, kazanmak demekti. Kurt gülümsedi, son noktayı da yedi ve rafa baktı. Sırada senin kitapların vardı.']];
   const B=O.map(([t,x])=>({t,r:[[x,0]]}));return kur({ad:'Kurdun ilk kitabı',yazar:'Kısa bir alıştırma',dil:'tr',B,bas:[0,4,8],toc:[],R:{},kapak:null})}
 
+/* --- PDF: yazıyı satır, paragraf ve bölümlere ayır --- */
+if(!ReadableStream.prototype[Symbol.asyncIterator])ReadableStream.prototype[Symbol.asyncIterator]=async function*(){const r=this.getReader();try{for(;;){const{done,value}=await r.read();if(done)return;yield value}}finally{r.releaseLock()}}; // eski Safari
+let pdfLib=null;async function pdfAl(){if(pdfLib)return pdfLib;const C='https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.296/legacy/build/';let h;
+  for(const[a,b]of[['./pdf.js','./pdf.worker.js'],[C+'pdf.min.mjs',C+'pdf.worker.min.mjs']])try{const l=await import(new URL(a,document.baseURI).href);l.GlobalWorkerOptions.workerSrc=new URL(b,document.baseURI).href;return pdfLib=l}catch(e){h=e}
+  throw Error('PDF okuyucu yüklenemedi. İnternetini kontrol edip yeniden dene. Ayrıntı: '+(h?.message||h))}
+const pSay=(m,k,n=1)=>m.set(k,(m.get(k)||0)+n),enCok=m=>[...m].sort((a,b)=>b[1]-a[1])[0]?.[0];
+// Eski dizgi PDF'lerinde harften ayrı duran işaretler: "¨u" ü, "˘g" ğ, "s¸" ş
+const isaret=t=>t.replace(/¨\s?([aeiouıAEIOU])/g,(_,h)=>(h==='ı'?'i':h)+'\u0308').replace(/˘\s?([gG])/g,'$1\u0306').replace(/([scSC])\s?¸/g,'$1\u0327').replace(/¸\s?([scSC])/g,'$1\u0327').replace(/˙\s?I/g,'İ').normalize('NFC');
+const cumleSon=/[.!?…:]["”’»)]*$/;
+
+// Sayfadaki parçaları satırlara topla. Dosyadaki sıra korunur, iki sütunlu sayfalar da böyle doğru akar.
+function pdfSatir(items){const L=[];let l=null;
+  for(const i of items){const[a,b,,,x,y]=i.transform,s=Math.hypot(a,b);if(!i.str||s<3||Math.abs(b)>Math.abs(a)*.2)continue;
+    if(!i.str.trim()){if(l&&Math.abs(l.y-y)<l.s*.5)l.bos=true;continue}
+    const ayni=l&&Math.abs(l.y-y)<Math.max(l.s,s)*.6&&x>l.b-l.s*1.5&&x-l.b<l.s*6;
+    if(!ayni){l={x,y,s,b:x,t:'',m:new Map,bos:false};L.push(l)}
+    else if(l.bos||x-l.b>s*.17)l.t+=' ';
+    l.t+=i.str;l.b=x+i.width;l.bos=/\s$/.test(i.str);pSay(l.m,Math.round(s*2)/2,i.str.length);l.s=enCok(l.m);if(l.s===Math.round(s*2)/2)l.y=y}
+  for(const l of L)l.t=duz(isaret(l.t));return L.filter(l=>l.t)}
+
+const madde=/^[•▪◦‣]/;
+const kenarlar=L=>{const y=[...L].sort((a,b)=>b.y-a.y);return new Set([...y.slice(0,2),...y.slice(-2)])};
+
+async function pdfKitap(buf,dosyaAdi,ilerleme){const pdfjs=await pdfAl();
+  // İşçi (worker) açılmazsa ya da ses vermezse aynı işi sayfanın içinde yap
+  const ac=()=>{const g=pdfjs.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false});return Promise.race([g.promise,new Promise((_,no)=>setTimeout(()=>no(Error('SESSIZ')),globalThis.pdfjsWorker?120000:15000))])};
+  let d;try{try{d=await ac()}catch(e){if(/Password|InvalidPDF/.test(e?.name)||globalThis.pdfjsWorker)throw e;globalThis.pdfjsWorker=await import(pdfjs.GlobalWorkerOptions.workerSrc);d=await ac()}}
+  catch(e){throw Error(e?.name==='PasswordException'?'Bu PDF parola korumalı. Parolasız bir kopyasını ekle.':e?.name==='InvalidPDFException'?'Bu PDF açılamadı, bozuk ya da eksik inmiş olabilir.':'PDF okuyucu çalışmadı. Ayrıntı: '+(e?.message||e))}
+  try{
+    const S=[],boy=new Map,tekrar=new Map,kal=l=>l.t.toLowerCase().replace(/\d+/g,'#')+'@'+Math.round(l.y/6);
+    for(let n=1;n<=d.numPages;n++){if(n%5===1)ilerleme(n,d.numPages);const p=await d.getPage(n),L=pdfSatir((await p.getTextContent()).items);S.push(L);p.cleanup();
+      for(const l of L)pSay(boy,l.s,l.t.length);
+for(const l of kenarlar(L))pSay(tekrar,kal(l))}
+    const harf=S.flat().reduce((n,l)=>n+l.t.length,0);
+    if(harf<d.numPages*20)throw Error('Bu PDF taranmış resimlerden oluşuyor, içinde yazı yok. Yazısı seçilebilen bir PDF ya da EPUB dene.');
+    const ana=enCok(boy),esik=Math.max(3,Math.min(8,d.numPages*.05)),B=[],ilk=[];
+    let c=null,o=null; // c: açık paragraf, o: önceki satır
+    S.forEach((L,si)=>{
+      const ara=new Map;L.forEach((l,i)=>{const f=i&&L[i-1].y-l.y;if(f>0&&f<l.s*4&&l.s===ana)pSay(ara,Math.round(f*2)/2)});const adim=enCok(ara)||ana*1.3;
+      // Üst ve alt yazılar, sayfa numaraları: metinden boşlukla ayrılan, başlık boyunda olmayan kenar satırları. İçten dışa ayıkla.
+      const orta=L.reduce((n,l)=>n+l.y,0)/L.length;
+      for(const l of [...kenarlar(L)].sort((a,b)=>Math.abs(a.y-orta)-Math.abs(b.y-orta))){
+        if(l.s>=ana*1.18||!(/^[-–—\s|]*(\d{1,4}|[ivxlc]{1,7})[-–—\s|]*$/i.test(l.t)||l.t.length<120&&tekrar.get(kal(l))>=esik))continue;
+        const ic=L.filter(q=>q!==l&&(l.y>orta?q.y<l.y-2:q.y>l.y+2)).map(q=>Math.abs(q.y-l.y));if(!ic.length||Math.min(...ic)>adim*1.25)L=L.filter(q=>q!==l)}
+      let basi=true;ilk[si]=null;
+      for(const l of L){const h=l.s>=ana*1.18&&l.t.length<140&&/\p{L}|\d/u.test(l.t),f=o?o.y-l.y:0;let yeni=!c||(c.t==='h')!==h;
+        if(!yeni&&h)yeni=basi||f<0||f>l.s*2.2;
+        else if(!yeni){const sutun=basi||f<=0,girinti=l.x-o.x,kisa=o.b-o.x<c.en*.8;
+          yeni=!sutun&&(f>adim*1.4||girinti>l.s*.7&&girinti<l.s*5&&!(c.n===1&&madde.test(c.r[0][0])))||madde.test(l.t)||kisa&&cumleSon.test(c.r[0][0])||sutun&&cumleSon.test(c.r[0][0])&&(kisa||L.some(q=>q!==l&&Math.abs(q.x-l.x)>l.s*.7&&l.x-q.x>0&&l.x-q.x<l.s*5&&q.b>l.x))}
+        if(yeni){if(ilk[si]===null)ilk[si]=B.length;c={t:h?'h':'p',r:[[l.t,0]],en:l.b-l.x,n:1};B.push(c)}
+        else{if(ilk[si]===null)ilk[si]=B.length-1;const r=c.r[0];
+          if(/\p{L}[-\u00ad\u2010]$/u.test(r[0])&&/^\p{Ll}/u.test(l.t))r[0]=r[0].slice(0,-1)+l.t;else r[0]+=(/\p{L}-$/u.test(r[0])?'':' ')+l.t;c.n++;c.en=Math.max(c.en,l.b-l.x)}
+        o=l;basi=false}});
+    if(!B.length)throw Error('PDF içinde okunacak yazı bulunamadı.');
+    for(const b of B){delete b.en;delete b.n;b.r[0][0]=b.r[0][0].replace(/\u00ad/g,'')}
+    for(let i=S.length,z=B.length-1;i--;)ilk[i]===null?ilk[i]=z:z=ilk[i];
+    // İçindekiler: PDF yer imleri, yoksa başlıklar, o da yoksa sayfa aralıkları
+    const toc=[];try{const gez=async(l,k)=>{for(const u of l||[]){try{const h=typeof u.dest==='string'?await d.getDestination(u.dest):u.dest,r=h?.[0],n=typeof r==='number'?r:r?await d.getPageIndex(r):-1;
+        if(n>=0&&n<S.length&&duz(u.title)){const ad=duz(u.title),sade=t=>t.toLowerCase().replace(/[^\p{L}\d]/gu,''),bit=n+1<S.length?ilk[n+1]+1:B.length;let b=ilk[n];for(let i=ilk[n];i<bit;i++)if(B[i].t==='h'&&sade(B[i].r[0][0]).includes(sade(ad))){b=i;break}toc.push([ad,b])}}catch{}
+        if(k<1)await gez(u.items,k+1)}};await gez(await d.getOutline(),0)}catch{}
+    if(!toc.length&&!B.some(b=>b.t==='h'))for(let i=0;i<S.length;i+=20)toc.push([`PDF sayfası ${i+1}-${Math.min(S.length,i+20)}`,ilk[i]]);
+    const M=(await d.getMetadata().catch(()=>null))?.info||{},ad=duz(M.Title),iyi=ad.length>2&&!/\.(docx?|pdf|indd|qxd|rtf|tex)\b|microsoft|untitled|adsız|^belge\d*$|^document\d*$/i.test(ad);
+    const metin=B.slice(0,400).map(b=>b.r[0][0]).join(' '),tr=(metin.match(/[ığşİĞŞ]/g)||[]).length>metin.length*.01;
+    let kapak=null;try{const p=await d.getPage(1),v0=p.getViewport({scale:1}),v=p.getViewport({scale:360/v0.width}),cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;await p.render({canvas:cv,canvasContext:cv.getContext('2d'),viewport:v}).promise;
+      const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));kapak={b:await b.arrayBuffer(),m:'image/jpeg'}}catch{}
+    return{ad:iyi?ad:duz(dosyaAdi.replace(/\.pdf$/i,'').replace(/[_]+/g,' '))||'Adsız kitap',yazar:duz(M.Author),dil:tr?'tr':'en',B,bas:[...new Set(toc.map(t=>t[1]))].filter(b=>B[b].t==='h'),toc,R:{},kapak}
+  }finally{d.loadingTask.destroy()}}
+
 /* --- Piksel çizim: her kare 3x3 nokta --- */
 const renk=ad=>getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
 function tuval(cv,w,h){const d=devicePixelRatio||1;cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px';const x=cv.getContext('2d');x.scale(d,d);return x}
@@ -293,7 +360,7 @@ async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.object
   $('durum').textContent=[se?se+' günlük seri':'Seri bugün başlayabilir',unvan()+', seviye '+seviye(),S.jeton+' jeton'].join('   ·   ');
   const s=RAF.find(k=>k.id===S.son);$('devam').hidden=!s;if(s)$('devam').firstChild.textContent=s.ad;
   $('avAc').textContent=S.bilet?`Kelime avına çık (${S.bilet} bilet)`:`Kelime avı: ${Math.ceil((5*SAYFA-S.biletK)/SAYFA)} sayfa sonra bilet`;$('avAc').disabled=!S.bilet||!RAF.length;
-  const L=el('div'),E=el('div','ekler');E.append(...[['EPUB ekle','.epub,application/epub+zip'],['PDF ekle','.pdf,application/pdf']].map(([t,a])=>{const b=el('button','kapak ekle',t);b.onclick=()=>{$('dosya').accept=a;$('dosya').click()};return b}));L.append(E,el('span','ad ince','Dosyayı seç ya da sürükle'));
+  const L=el('div'),E=el('div','ekler');E.append(...[['EPUB ekle','.epub,application/epub+zip'],['PDF ekle','.pdf,application/pdf']].map(([t,a],n)=>{const b=el('label','kapak ekle',t),g=el('input');g.type='file';g.id=n?'dosyaPdf':'dosya';g.multiple=true;g.accept=a;g.onchange=async()=>{const f=[...g.files];await yukle(f)};b.append(g);return b}));L.append(E,el('span','ad ince','Dosyayı seç ya da sürükle'));
   $('raf').replaceChildren(L,...RAF.map(k=>{const b=el('button'),c=el('span','kapak'),q=kayit(k.id),y=el('span','cubuk'),i=el('i');i.style.width=Math.min(100,okunan(q)/k.w*100)+'%';y.append(i);b.append(c,el('span','ad',k.ad),y);b.onclick=()=>kitapAc(k);kapakCiz(c,k);return b}));
   gunAnim()}
 function durum(t){$('yukle').hidden=!t;$('yukle').textContent=t}
@@ -502,12 +569,11 @@ async function yenile(){if(ekran==='oku'&&M&&!O.mesgul){await diz(O.p,O.yerim);s
 let enSon='',rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const y=innerWidth+'x'+innerHeight;if(y!==enSon){enSon=y;if(!$('ayar').open)yenile()}},200)});enSon=innerWidth+'x'+innerHeight;
 
 /* --- Yükleme --- */
-async function yukle(fs){fs=[...fs];if(!fs.length)return;await ev();const H=[];let son=null;
+async function yukle(fs){fs=[...fs];if(!fs.length)return;await ev();durum('Dosya okunuyor...');const H=[];let son=null;
   for(const f of fs){durum(`${f.name} açılıyor...`);try{const b=await f.arrayBuffer(),h=new TextDecoder('latin1').decode(new Uint8Array(b,0,Math.min(1024,b.byteLength))),pdf=h.includes('%PDF-')||/\.pdf$/i.test(f.name);let k;
-    if(pdf){let m;try{m=await import('./pdf-kitap.js')}catch{throw Error('PDF okuyucu yüklenemedi. İnternetini kontrol edip yeniden dene.')}k=kur(await m.pdfKitap(b,f.name,(n,t)=>durum(`${f.name}: sayfa ${n} / ${t} yazıya çevriliyor...`)))}else k=await epub(b);
-    durum(`${k.raf.ad} rafa konuyor...`);await koy(k);son=k.raf}catch(e){H.push(`${f.name}: ${e?.name==='QuotaExceededError'?'Cihazda yer kalmadı.':e?.name==='Error'?e.message:'Dosya okunamadı, bozuk olabilir.'}`)}}
-  navigator.storage?.persist?.().catch(()=>{});M=null;await ev();durum(H.join(' '));if(son&&fs.length===1){ezgi(523,784);kitapAc(son)}}
-$('dosya').onchange=async e=>{const f=[...e.target.files];e.target.value='';await yukle(f)};
+    if(pdf)k=kur(await pdfKitap(b,f.name,(n,t)=>durum(`${f.name}: sayfa ${n} / ${t} yazıya çevriliyor...`)));else k=await epub(b);
+    durum(`${k.raf.ad} rafa konuyor...`);await koy(k);son=k.raf}catch(e){H.push(`${f.name}: ${e?.name==='QuotaExceededError'?'Cihazda yer kalmadı.':e?.name==='Error'?e.message:e?.name==='NotReadableError'?'Dosya telefona inmemiş olabilir. Dosyalar uygulamasında bir kez açıp yeniden dene.':'Dosya okunamadı. Ayrıntı: '+(e?.message||e)}`)}}
+  navigator.storage?.persist?.().catch(()=>{});M=null;await ev();durum(H.join(' '));if(H.length)kutu([el('h2','','Eklenemedi'),...H.map(h=>{const p=el('p','',h);p.style.overflowWrap='anywhere';return p})],[['Tamam',()=>{}]]);else if(son&&fs.length===1){ezgi(523,784);kitapAc(son)}}
 let sur=0;addEventListener('dragenter',e=>{e.preventDefault();sur++;$('birak').hidden=false});addEventListener('dragleave',()=>{if(--sur<=0){sur=0;$('birak').hidden=true}});addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();sur=0;$('birak').hidden=true;kurtDur();yukle(e.dataTransfer.files)});
 
 /* --- Düğmeler --- */
