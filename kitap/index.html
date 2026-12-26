@@ -117,7 +117,7 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <div class="ust"><button id="okucik" aria-label="Kitap sayfasına dön">Geri</button><span id="okubas"><span id="okuad">Sayfa</span><b id="okusay" aria-label="Toplam okunan kelime">0 kelime</b></span><button class="ayarAc" aria-label="Yazı ve ekran ayarları">Aa</button></div>
   <div id="serit"><canvas></canvas><div id="haber" role="status" hidden></div></div>
   <div id="sayfa"><div id="akis"></div><canvas id="kurt"></canvas></div>
-  <div id="hizyer"><label for="hizay">Hız</label><button id="yavas" aria-label="Kurdu 5 yavaşlat">-</button><input type="range" id="hizay" aria-label="Kurt hızı" min="80" max="500" step="5"><button id="hizli" aria-label="Kurdu 5 hızlandır">+</button><output id="hizyaz" for="hizay"></output></div>
+  <div id="hizyer"><label for="hizay">Hız</label><button id="yavas" aria-label="Kurdu 1 yavaşlat">-</button><input type="range" id="hizay" aria-label="Kurt hızı" min="80" max="500" step="1"><button id="hizli" aria-label="Kurdu 1 hızlandır">+</button><output id="hizyaz" for="hizay"></output></div>
   <div id="tus"><button id="geri" aria-label="Önceki sayfa">&lt;</button><button id="sal">Kurdu sal</button><button id="sesli" aria-pressed="false">Sesli oku</button><button id="ileri" class="koyu" aria-label="Sonraki sayfa">&gt;</button></div>
 </main>
 
@@ -644,7 +644,7 @@ function soyle(i=Math.min(Math.floor(O.wi),O.sp.length)){const no=++sn.no;clearT
 function sesYer(w,dt,e){const v=dt*1000*Math.max(.5,Math.min(2,S.ayar.hiz/160))/((sn.mc||70)*(e.textContent.replace(/\u00ad/g,'').length+1));
   if(w<sn.h)return Math.min(Math.max(sn.h,w+v),w+Math.max(v,dt*Math.max(12,(sn.h-w)*6)));const sinir=sn.bitik?sn.h:sn.sinir?sn.h+.95:Math.max(sn.h,sn.son-.05);return Math.max(w,Math.min(sinir,w+v))}
 let hizT=0;function hiz(d){S.ayar.hiz=Math.max(80,Math.min(500,S.ayar.hiz+d));save();tusYaz();clearTimeout(hizT);if(sn.ac)hizT=setTimeout(()=>{if(sn.ac)soyle()},350)}
-$('yavas').onclick=()=>hiz(-5);$('hizli').onclick=()=>hiz(5);
+$('yavas').onclick=()=>hiz(-1);$('hizli').onclick=()=>hiz(1);
 $('hizay').oninput=e=>{S.ayar.hiz=+e.target.value;save();tusYaz()};$('hizay').onpointerup=e=>e.target.blur();$('hizay').onchange=()=>{if(sn.ac)soyle()};
 function yemYe(y){const w=+y.dataset.w,q=kayit(K.id);if(q.yem.includes(w))return;q.yem.push(w);y.classList.add('bitti');S.jeton++;S.yemS=(S.yemS||0)+1;save();bip(660,.05);bip(990,.08,.05);haber('+1 jeton')}
 
@@ -763,7 +763,7 @@ $('okucik').onclick=()=>{kurtDur();O.t0=0;kilit?.release?.().catch(()=>{});kitap
 $('geri').onclick=onceki;$('ileri').onclick=ileri;$('sal').onclick=kurtSal;$('sesli').onclick=sesliOku;addEventListener('pagehide',()=>kurtDur());
 $('avcik').onclick=()=>{if(av.ac)avSon()};
 addEventListener('keydown',e=>{if($('kutu').open||$('ayar').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
-  if(ekran==='oku'){if(e.target.id==='hizay'&&k!=='Escape'&&k!==' ')return;const f={ArrowRight:ileri,PageDown:ileri,ArrowLeft:onceki,PageUp:onceki,' ':kurtSal,'+':()=>hiz(5),'-':()=>hiz(-5),Escape:()=>$('okucik').click()}[k];if(f&&!e.repeat){e.preventDefault();f()}}
+  if(ekran==='oku'){if(e.target.id==='hizay'&&k!=='Escape'&&k!==' ')return;const f={ArrowRight:ileri,PageDown:ileri,ArrowLeft:onceki,PageUp:onceki,' ':kurtSal,'+':()=>hiz(1),'-':()=>hiz(-1),Escape:()=>$('okucik').click()}[k];if(f&&!e.repeat){e.preventDefault();f()}}
   else if(ekran==='av'){const y={ArrowRight:'r',ArrowLeft:'l',ArrowUp:'u',ArrowDown:'d'}[k];if(y){e.preventDefault();avYon(y)}else if(k==='3')$('t3').onpointerdown();else if(k==='7')$('t7').onpointerdown()}
   else if(k==='Escape'&&ekran!=='ev')ev()});
 
