@@ -102,7 +102,7 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
 
 <main class="ekran" id="kitap" hidden>
   <div class="ust"><button class="eve">Raf</button><button id="sil">Kitabı sil</button></div>
-  <div class="kitapust"><div class="kapak" id="kkapak"></div><div><h2 id="kad"></h2><p id="kyazar"></p><p id="kbilgi" class="ince"></p></div></div>
+  <div class="kitapust"><div class="kapak" id="kkapak"></div><div><h2 id="kad"></h2><p id="kyazar"></p><p id="kbilgi" class="ince"></p><p id="kocr"></p></div></div>
   <button id="kbasla" class="koyu" style="font-size:27px;min-height:60px"></button>
   <section><canvas id="harita"></canvas><p id="haritayazi" class="ince" style="margin-top:10px"></p></section>
   <section id="bolumler"></section>
@@ -162,7 +162,7 @@ const toplam=()=>Object.values(S.gun).reduce((a,g)=>[a[0]+g.k,a[1]+g.s],[0,0]);
 const kayit=id=>S.kitap[id]??={pos:0,sec:0,iv:[],sn:0,bitti:false,yem:[]};
 const okunan=k=>k.iv.reduce((n,[a,b])=>n+b-a,0);
 
-let db;const dbAc=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open(ANAHTAR,1);r.onupgradeneeded=()=>{r.result.createObjectStore('raf',{keyPath:'id'});r.result.createObjectStore('metin',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+let db;const dbAc=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open(ANAHTAR,2);r.onupgradeneeded=()=>{for(const a of['raf','metin','kaynak','satir'])if(!r.result.objectStoreNames.contains(a))r.result.createObjectStore(a,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error)});
 async function depo(ad,mod,f){const d=await dbAc();return new Promise((ok,no)=>{const t=d.transaction(ad,mod),r=f(t);t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})}
 
 /* --- Ses --- */
@@ -247,7 +247,7 @@ function kur(k){let w=0;for(const b of k.B){b.w=w;b.n=sayK(b);w+=b.n}
   let toc=k.toc;if(!toc.length)toc=k.B.map((b,i)=>[duz(metinB(b)),i]).filter(([t,i])=>k.B[i].t==='h'&&t);
   if(!toc.length)toc=k.bas.map((b,i)=>['Bölüm '+(i+1),b]);
   toc=toc.map(([t,b])=>[t.slice(0,120),k.B[Math.min(b,k.B.length-1)].w]).sort((a,b)=>a[1]-b[1]).filter((c,i,a)=>!i||c[1]!==a[i-1][1]);
-  const id=ozet(k.ad+'|'+k.yazar+'|'+w);
+  const id=k.id||ozet(k.ad+'|'+k.yazar+'|'+w);
   return{raf:{id,ad:k.ad,yazar:k.yazar,dil:k.dil,kapak:k.kapak,w,toc,t:Date.now()},metin:{id,B:k.B,P,R:k.R}}}
 const koy=k=>depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').put(k.raf);t.objectStore('metin').put(k.metin)});
 
@@ -277,50 +277,90 @@ function pdfSatir(items){const L=[];let l=null;
 const madde=/^[•▪◦‣]/;
 const kenarlar=L=>{const y=[...L].sort((a,b)=>b.y-a.y);return new Set([...y.slice(0,2),...y.slice(-2)])};
 
-async function pdfKitap(buf,dosyaAdi,ilerleme){const pdfjs=await pdfAl();
+async function pdfAc(buf){const pdfjs=await pdfAl();
   // İşçi (worker) açılmazsa ya da ses vermezse aynı işi sayfanın içinde yap
   const ac=()=>{const g=pdfjs.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false});return Promise.race([g.promise,new Promise((_,no)=>setTimeout(()=>no(Error('SESSIZ')),globalThis.pdfjsWorker?120000:15000))])};
   let d;try{try{d=await ac()}catch(e){if(/Password|InvalidPDF/.test(e?.name)||globalThis.pdfjsWorker)throw e;globalThis.pdfjsWorker=await import(pdfjs.GlobalWorkerOptions.workerSrc);d=await ac()}}
   catch(e){throw Error(e?.name==='PasswordException'?'Bu PDF parola korumalı. Parolasız bir kopyasını ekle.':e?.name==='InvalidPDFException'?'Bu PDF açılamadı, bozuk ya da eksik inmiş olabilir.':'PDF okuyucu çalışmadı. Ayrıntı: '+(e?.message||e))}
-  try{
-    const S=[],boy=new Map,tekrar=new Map,kal=l=>l.t.toLowerCase().replace(/\d+/g,'#')+'@'+Math.round(l.y/6);
-    for(let n=1;n<=d.numPages;n++){if(n%5===1)ilerleme(n,d.numPages);const p=await d.getPage(n),L=pdfSatir((await p.getTextContent()).items);S.push(L);p.cleanup();
-      for(const l of L)pSay(boy,l.s,l.t.length);
-for(const l of kenarlar(L))pSay(tekrar,kal(l))}
-    const harf=S.flat().reduce((n,l)=>n+l.t.length,0);
-    if(harf<d.numPages*20)throw Error('Bu PDF taranmış resimlerden oluşuyor, içinde yazı yok. Yazısı seçilebilen bir PDF ya da EPUB dene.');
-    const ana=enCok(boy),esik=Math.max(3,Math.min(8,d.numPages*.05)),B=[],ilk=[];
+  return d}
+// Satırlardan başlık ve paragraf kur. Taramada harf boyları oynadığı için ortancaya yuvarlanır.
+const orta2=a=>a.sort((x,y)=>x-y)[a.length>>1];
+function pdfKur(S,ocr=false){
+    if(ocr){const m=orta2(S.flat().map(l=>l.s))||10;S=S.map(L=>L.map(l=>({...l,s:l.s>m*.65&&l.s<m*1.3?m:l.s})))}
+    const boy=new Map,tekrar=new Map,kal=l=>l.t.toLowerCase().replace(/\d+/g,'#')+(ocr?'':'@'+Math.round(l.y/6));
+    for(const L of S){for(const l of L)pSay(boy,l.s,l.t.length);for(const l of kenarlar(L))pSay(tekrar,kal(l))}
+    const ana=enCok(boy),esik=ocr&&S.length<8?2:Math.max(3,Math.min(8,S.length*.05)),B=[],ilk=[];
     let c=null,o=null; // c: açık paragraf, o: önceki satır
     S.forEach((L,si)=>{
-      const ara=new Map;L.forEach((l,i)=>{const f=i&&L[i-1].y-l.y;if(f>0&&f<l.s*4&&l.s===ana)pSay(ara,Math.round(f*2)/2)});const adim=enCok(ara)||ana*1.3;
+      const ara=new Map;L.forEach((l,i)=>{const f=i&&L[i-1].y-l.y;if(f>0&&f<l.s*4&&l.s===ana)pSay(ara,Math.round(f*2)/2)});const adim=(ocr?orta2([...ara].flatMap(([f,n])=>Array(n).fill(f))):enCok(ara))||ana*1.3;
       // Üst ve alt yazılar, sayfa numaraları: metinden boşlukla ayrılan, başlık boyunda olmayan kenar satırları. İçten dışa ayıkla.
       const orta=L.reduce((n,l)=>n+l.y,0)/L.length;
       for(const l of [...kenarlar(L)].sort((a,b)=>Math.abs(a.y-orta)-Math.abs(b.y-orta))){
         if(l.s>=ana*1.18||!(/^[-–—\s|]*(\d{1,4}|[ivxlc]{1,7})[-–—\s|]*$/i.test(l.t)||l.t.length<120&&tekrar.get(kal(l))>=esik))continue;
         const ic=L.filter(q=>q!==l&&(l.y>orta?q.y<l.y-2:q.y>l.y+2)).map(q=>Math.abs(q.y-l.y));if(!ic.length||Math.min(...ic)>adim*1.25)L=L.filter(q=>q!==l)}
       let basi=true;ilk[si]=null;
-      for(const l of L){const h=l.s>=ana*1.18&&l.t.length<140&&/\p{L}|\d/u.test(l.t),f=o?o.y-l.y:0;let yeni=!c||(c.t==='h')!==h;
+      for(const l of L){const h=(l.s>=ana*1.18||ocr&&l.t.length<60&&/^[^\p{Ll}]*\p{Lu}{3}[^\p{Ll}]*$/u.test(l.t))&&l.t.length<(ocr?70:140)&&/\p{L}|\d/u.test(l.t),f=o?o.y-l.y:0;let yeni=!c||(c.t==='h')!==h;
         if(!yeni&&h)yeni=basi||f<0||f>l.s*2.2;
         else if(!yeni){const sutun=basi||f<=0,girinti=l.x-o.x,kisa=o.b-o.x<c.en*.8;
-          yeni=!sutun&&(f>adim*1.4||girinti>l.s*.7&&girinti<l.s*5&&!(c.n===1&&madde.test(c.r[0][0])))||madde.test(l.t)||kisa&&cumleSon.test(c.r[0][0])||sutun&&cumleSon.test(c.r[0][0])&&(kisa||L.some(q=>q!==l&&Math.abs(q.x-l.x)>l.s*.7&&l.x-q.x>0&&l.x-q.x<l.s*5&&q.b>l.x))}
+          yeni=!sutun&&(f>adim*(ocr?1.55:1.4)||girinti>l.s*.7&&girinti<l.s*5&&!(c.n===1&&madde.test(c.r[0][0])))||madde.test(l.t)||kisa&&cumleSon.test(c.r[0][0])||sutun&&cumleSon.test(c.r[0][0])&&(kisa||L.some(q=>q!==l&&Math.abs(q.x-l.x)>l.s*.7&&l.x-q.x>0&&l.x-q.x<l.s*5&&q.b>l.x))}
         if(yeni){if(ilk[si]===null)ilk[si]=B.length;c={t:h?'h':'p',r:[[l.t,0]],en:l.b-l.x,n:1};B.push(c)}
         else{if(ilk[si]===null)ilk[si]=B.length-1;const r=c.r[0];
           if(/\p{L}[-\u00ad\u2010]$/u.test(r[0])&&/^\p{Ll}/u.test(l.t))r[0]=r[0].slice(0,-1)+l.t;else r[0]+=(/\p{L}-$/u.test(r[0])?'':' ')+l.t;c.n++;c.en=Math.max(c.en,l.b-l.x)}
         o=l;basi=false}});
-    if(!B.length)throw Error('PDF içinde okunacak yazı bulunamadı.');
     for(const b of B){delete b.en;delete b.n;b.r[0][0]=b.r[0][0].replace(/\u00ad/g,'')}
     for(let i=S.length,z=B.length-1;i--;)ilk[i]===null?ilk[i]=z:z=ilk[i];
+    return{B,ilk}}
+const sayfaToc=(B,ilk)=>{const t=[];if(!B.some(b=>b.t==='h'))for(let i=0;i<ilk.length;i+=20)t.push([`PDF sayfası ${i+1}-${Math.min(ilk.length,i+20)}`,ilk[i]]);return t};
+async function pdfKitap(buf,dosyaAdi,ilerleme){const d=await pdfAc(buf);
+  try{
+    const S=[];
+    for(let n=1;n<=d.numPages;n++){if(n%5===1)ilerleme(n,d.numPages);const p=await d.getPage(n),L=pdfSatir((await p.getTextContent()).items);S.push(L);p.cleanup()}
+    const harf=S.flat().reduce((n,l)=>n+l.t.length,0);
+    const tarama=harf<d.numPages*20,{B,ilk}=tarama?{B:[],ilk:[]}:pdfKur(S);
     // İçindekiler: PDF yer imleri, yoksa başlıklar, o da yoksa sayfa aralıkları
-    const toc=[];try{const gez=async(l,k)=>{for(const u of l||[]){try{const h=typeof u.dest==='string'?await d.getDestination(u.dest):u.dest,r=h?.[0],n=typeof r==='number'?r:r?await d.getPageIndex(r):-1;
+    const toc=[];if(!tarama)try{const gez=async(l,k)=>{for(const u of l||[]){try{const h=typeof u.dest==='string'?await d.getDestination(u.dest):u.dest,r=h?.[0],n=typeof r==='number'?r:r?await d.getPageIndex(r):-1;
         if(n>=0&&n<S.length&&duz(u.title)){const ad=duz(u.title),sade=t=>t.toLowerCase().replace(/[^\p{L}\d]/gu,''),bit=n+1<S.length?ilk[n+1]+1:B.length;let b=ilk[n];for(let i=ilk[n];i<bit;i++)if(B[i].t==='h'&&sade(B[i].r[0][0]).includes(sade(ad))){b=i;break}toc.push([ad,b])}}catch{}
         if(k<1)await gez(u.items,k+1)}};await gez(await d.getOutline(),0)}catch{}
-    if(!toc.length&&!B.some(b=>b.t==='h'))for(let i=0;i<S.length;i+=20)toc.push([`PDF sayfası ${i+1}-${Math.min(S.length,i+20)}`,ilk[i]]);
+    if(!tarama&&!B.length)throw Error('PDF içinde okunacak yazı bulunamadı.');if(!toc.length)toc.push(...sayfaToc(B,ilk));
     const M=(await d.getMetadata().catch(()=>null))?.info||{},ad=duz(M.Title),iyi=ad.length>2&&!/\.(docx?|pdf|indd|qxd|rtf|tex)\b|microsoft|untitled|adsız|^belge\d*$|^document\d*$/i.test(ad);
     const metin=B.slice(0,400).map(b=>b.r[0][0]).join(' '),tr=(metin.match(/[ığşİĞŞ]/g)||[]).length>metin.length*.01;
     let kapak=null;try{const p=await d.getPage(1),v0=p.getViewport({scale:1}),v=p.getViewport({scale:360/v0.width}),cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;await p.render({canvas:cv,canvasContext:cv.getContext('2d'),viewport:v}).promise;
       const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));kapak={b:await b.arrayBuffer(),m:'image/jpeg'}}catch{}
-    return{ad:iyi?ad:duz(dosyaAdi.replace(/\.pdf$/i,'').replace(/[_]+/g,' '))||'Adsız kitap',yazar:duz(M.Author),dil:tr?'tr':'en',B,bas:[...new Set(toc.map(t=>t[1]))].filter(b=>B[b].t==='h'),toc,R:{},kapak}
+    return{ad:iyi?ad:duz(dosyaAdi.replace(/\.pdf$/i,'').replace(/[_]+/g,' '))||'Adsız kitap',yazar:duz(M.Author),dil:tarama||tr?'tr':'en',tarama:tarama&&d.numPages,B,bas:[...new Set(toc.map(t=>t[1]))].filter(b=>B[b].t==='h'),toc,R:{},kapak}
   }finally{d.loadingTask.destroy()}}
+
+/* --- Taranmış PDF: sayfa fotoğraflarını yazıya çevir (OCR). Cihazda, sayfa sayfa, kaldığı yerden sürer. --- */
+let OC=null;const taban=a=>new URL('./ocr/'+a,document.baseURI).href;
+async function ocrAl(){let h;try{const{default:t}=await import(taban('tesseract.js')),r=await fetch(taban('tur.bin'));if(!r.ok)throw Error('dil dosyası '+r.status);
+    const w=await t.createWorker([{code:'tur',data:new Uint8Array(await r.arrayBuffer())}],1,{workerPath:taban('isci.js'),corePath:taban('cekirdek.js'),workerBlobURL:false,cacheMethod:'none',errorHandler:e=>h=e});
+    await w.setParameters({tessedit_pageseg_mode:'3',thresholding_method:'2'});return w}
+  catch(e){throw Error('Yazı tanıma başlatılamadı. İnternetini kontrol edip yeniden dene. Ayrıntı: '+(e?.message||e||h))}}
+async function ocrSayfa(d,w,n){const p=await d.getPage(n),v0=p.getViewport({scale:1}),v=p.getViewport({scale:(v0.width>v0.height?2900:2200)/Math.max(v0.width,v0.height)}),cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
+  try{await p.render({canvas:cv,canvasContext:cv.getContext('2d'),viewport:v}).promise;p.cleanup();const{data}=await w.recognize(cv,{},{blocks:true,text:false}),o=800/v.height,L=[];
+    for(const b of data.blocks||[])for(const q of b.paragraphs)for(const l of q.lines){const k=l.words.filter(x=>x.confidence>30),t=duz(k.map(x=>x.text).join(' '));if(l.confidence<35||!/[\p{L}\d]/u.test(t)||(t.match(/[\p{L}\d]/gu)||[]).length<t.replace(/\s/g,'').length*.5)continue;
+      L.push({x:k[0].bbox.x0*o,b:k.at(-1).bbox.x1*o,y:800-(l.baseline?(l.baseline.y0+l.baseline.y1)/2:l.bbox.y1)*o,s:Math.round((l.rowAttributes?.rowHeight||l.rowAttributes?.row_height||l.bbox.y1-l.bbox.y0)*o*2)/2||10,t})}
+    return L}finally{cv.width=cv.height=0}}
+const ocrSure=j=>j.sn?`, yaklaşık ${Math.max(1,Math.ceil((j.n-j.d)*j.sn/60))} dk`:'';
+const ocrYazi=k=>k.ocr&&k.ocr.d<k.ocr.n?`Yazıya çevriliyor: ${k.ocr.d} / ${k.ocr.n} sayfa${OC?.id===k.id?ocrSure(OC):''}. Bu sırada okuyabilirsin, uygulama açık kalsın.`:'';
+async function ocrIs(id){const j=OC={id,dur:false,n:0,d:0};let w,d,kil;j.ilk=new Promise((a,b)=>{j.hazir=a;j.bozuk=b});j.ilk.catch(()=>{});
+  const kaydet=async()=>{const{B,ilk}=pdfKur(j.S,true);if(!B.length||j.dur)return;const k=kur({...j.m,id,B,bas:[],toc:sayfaToc(B,ilk),R:{}});k.raf.t=j.m.t;k.raf.ocr={n:j.n,d:j.d};await koy(k);
+    const i=RAF.findIndex(x=>x.id===id);if(i>=0)RAF[i]=k.raf;if(K?.id===id&&ekran==='kitap'){M=null;kitapAc(k.raf,true)}else if(ekran==='ev')$('ocr-'+id)?.replaceChildren(ocrYazi(k.raf));if(j.d>=Math.min(2,j.n))j.hazir(k.raf)};
+  try{const g=await depo('kaynak','readonly',t=>t.objectStore('kaynak').get(id));j.S=(await depo('satir','readonly',t=>t.objectStore('satir').get(id)))?.S||[];j.m=g.m;d=await pdfAc(g.buf);j.n=d.numPages;j.d=j.S.length;
+    if(j.d<j.n){j.durum?.('Yazı tanıma hazırlanıyor, ilk seferde biraz sürer...');w=await ocrAl()}
+    try{kil=await navigator.wakeLock?.request('screen')}catch{}
+    for(let kotu=0;j.d<j.n&&!j.dur;){j.durum?.(`Taranmış sayfa okunuyor: ${j.d+1} / ${j.n}`);const t=performance.now();let L=[];
+      try{L=await ocrSayfa(d,w,j.d+1);kotu=0}catch(e){if(++kotu>2)throw Error('Yazı tanıma durdu. Ayrıntı: '+(e?.message||e))}
+      const s=(performance.now()-t)/1000;j.sn=j.sn?j.sn*.8+s*.2:s;if(j.dur)break;j.S.push(L);j.d++;await depo('satir','readwrite',q=>q.objectStore('satir').put({id,S:j.S}));
+      if(j.d<6||j.d%3===0||j.d===j.n)await kaydet()}
+    if(!j.dur){if(!j.S.flat().length)throw Error('Sayfalarda okunabilen yazı bulunamadı. Daha net bir tarama dene.');await kaydet();await ocrSil(id)}}
+  catch(e){if(!j.dur)j.hata=e;j.bozuk(e)}
+  finally{w?.terminate();d?.loadingTask.destroy();kil?.release?.().catch(()=>{});if(OC===j)OC=null;j.bitti=true;if(j.hata&&j.d>=2)durum(j.hata.message);else if(!j.hata)ocrSira(id)}}
+const ocrSil=id=>depo(['kaynak','satir'],'readwrite',t=>{t.objectStore('kaynak').delete(id);t.objectStore('satir').delete(id)});
+async function ocrSira(haric){if(OC)return;try{const l=(await depo('kaynak','readonly',t=>t.objectStore('kaynak').getAllKeys())).filter(i=>i!==haric);if(l.length&&!OC)ocrIs(l[0])}catch{}}
+async function ocrEkle(k,buf){const id=ozet(k.ad+'|'+buf.byteLength+'|'+k.tarama);if(OC?.id!==id){
+    if(!(await depo('kaynak','readonly',t=>t.objectStore('kaynak').getKey(id))))await depo('kaynak','readwrite',t=>t.objectStore('kaynak').put({id,buf,m:{ad:k.ad,yazar:k.yazar,dil:'tr',kapak:k.kapak,t:Date.now()}}));
+    if(OC)OC.dur=true;ocrIs(id)}
+  OC.durum=durum;const j=OC;try{return await j.ilk}catch(e){if(j.d<2)await ocrSil(id);throw e}finally{j.durum=null}}
 
 /* --- Piksel çizim: her kare 3x3 nokta --- */
 const renk=ad=>getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
@@ -361,13 +401,13 @@ async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.object
   const s=RAF.find(k=>k.id===S.son);$('devam').hidden=!s;if(s)$('devam').firstChild.textContent=s.ad;
   $('avAc').textContent=S.bilet?`Kelime avına çık (${S.bilet} bilet)`:`Kelime avı: ${Math.ceil((5*SAYFA-S.biletK)/SAYFA)} sayfa sonra bilet`;$('avAc').disabled=!S.bilet||!RAF.length;
   const L=el('div'),E=el('div','ekler');E.append(...[['EPUB ekle','.epub,application/epub+zip'],['PDF ekle','.pdf,application/pdf']].map(([t,a],n)=>{const b=el('label','kapak ekle',t),g=el('input');g.type='file';g.id=n?'dosyaPdf':'dosya';g.multiple=true;g.accept=a;g.onchange=async()=>{const f=[...g.files];await yukle(f)};b.append(g);return b}));L.append(E,el('span','ad ince','Dosyayı seç ya da sürükle'));
-  $('raf').replaceChildren(L,...RAF.map(k=>{const b=el('button'),c=el('span','kapak'),q=kayit(k.id),y=el('span','cubuk'),i=el('i');i.style.width=Math.min(100,okunan(q)/k.w*100)+'%';y.append(i);b.append(c,el('span','ad',k.ad),y);b.onclick=()=>kitapAc(k);kapakCiz(c,k);return b}));
+  $('raf').replaceChildren(L,...RAF.map(k=>{const b=el('button'),c=el('span','kapak'),q=kayit(k.id),y=el('span','cubuk'),i=el('i');i.style.width=Math.min(100,okunan(q)/k.w*100)+'%';y.append(i);b.append(c,el('span','ad',k.ad),y);if(ocrYazi(k)){const o=el('span','ince',ocrYazi(k));o.id='ocr-'+k.id;b.append(o)}b.onclick=()=>kitapAc(k);kapakCiz(c,k);return b}));
   gunAnim()}
 function durum(t){$('yukle').hidden=!t;$('yukle').textContent=t}
 
-function kitapAc(k){K=k;goster('kitap');const q=kayit(k.id),n=Math.ceil(k.w/SAYFA),o=okunan(q),T=toplam(),hiz=T[1]>300?T[0]/T[1]*60:200,dk=Math.round((k.w-o)/hiz);
-  $('kad').textContent=k.ad;$('kyazar').textContent=k.yazar;kapakCiz($('kkapak'),k);
-  $('kbilgi').textContent=q.bitti?`${n} sayfa. Bitirdin.`:`${n} sayfa. Kalan süre yaklaşık ${dk>=60?Math.floor(dk/60)+' sa '+dk%60+' dk':Math.max(1,dk)+' dk'}.`;
+function kitapAc(k,sessiz){K=k;if(!sessiz)goster('kitap');$('kocr').textContent=ocrYazi(k);const q=kayit(k.id),n=Math.ceil(k.w/SAYFA),o=okunan(q),T=toplam(),hiz=T[1]>300?T[0]/T[1]*60:200,dk=Math.round((k.w-o)/hiz);
+  $('kad').textContent=k.ad;$('kyazar').textContent=k.yazar;if(!sessiz)kapakCiz($('kkapak'),k);
+  $('kbilgi').textContent=q.bitti?`${n} sayfa. Bitirdin.`:ocrYazi(k)?`Şimdilik ${n} sayfa hazır.`:`${n} sayfa. Kalan süre yaklaşık ${dk>=60?Math.floor(dk/60)+' sa '+dk%60+' dk':Math.max(1,dk)+' dk'}.`;
   $('kbasla').textContent=q.pos||o?`Devam et, sayfa ${Math.floor(q.pos/SAYFA)+1}`:'Okumaya başla';
   $('sil').textContent='Kitabı sil';haritaCiz();
   const simdi=k.toc.filter(t=>t[1]<=q.pos).length-1;
@@ -440,7 +480,11 @@ async function ileri(){if(O.mesgul)return;ye();const son=O.i>=O.n-1;
   if(son)await diz(O.p+1,-1);else sayfa(O.i+1);
   if(S.ayar.gecit&&S.gecitK>=8*SAYFA)gecit()}
 async function onceki(){if(O.mesgul)return;if(O.i||O.p)sayfaSes(true);if(O.i)sayfa(O.i-1);else if(O.p)await diz(O.p-1,0,true)}
-function bitti(){kurtDur();const q=kayit(K.id),y=okunan(q)/K.w;if(y>=.85&&!q.bitti){q.bitti=true;S.jeton+=30;S.xp+=100;rozetler();save();ezgi(523,659,784,1047,784,1047);
+async function bitti(){kurtDur();
+  if(K.ocr&&K.ocr.d<K.ocr.n){let y;try{y=await depo('raf','readonly',t=>t.objectStore('raf').get(K.id))}catch{}
+    if(y&&y.w>K.w){const s=K.w;K=y;M=null;return okuAc(s)}
+    ocrSira();return kutu([el('h2','','Kurt burada bekliyor'),el('p','',`Sonraki sayfalar daha yazıya çevrilmedi. ${ocrYazi(y||K)}`)],[['Tamam',()=>{}]])}
+  const q=kayit(K.id),y=okunan(q)/K.w;if(y>=.85&&!q.bitti){q.bitti=true;S.jeton+=30;S.xp+=100;rozetler();save();ezgi(523,659,784,1047,784,1047);
     kutu([el('h2','','Tahta doldu'),el('p','',`${K.ad} bitti. ${Math.ceil(K.w/SAYFA)} sayfayı ${Math.max(1,Math.round(q.sn/60))} dakikada okudun. +30 jeton.`)],[['Tahtayı gör',()=>kitapAc(K)]])}
   else kutu([el('h2','','Kitabın sonu'),el('p','',q.bitti?'Bu kitabı daha önce bitirmiştin.':`Tahtanın doluluğu %${Math.floor(y*100)}. Atladığın sayfaları okursan kitap bitmiş sayılır.`)],[['Tahtayı gör',()=>kitapAc(K)]])}
 
@@ -571,7 +615,7 @@ let enSon='',rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(
 /* --- Yükleme --- */
 async function yukle(fs){fs=[...fs];if(!fs.length)return;await ev();durum('Dosya okunuyor...');const H=[];let son=null;
   for(const f of fs){durum(`${f.name} açılıyor...`);try{const b=await f.arrayBuffer(),h=new TextDecoder('latin1').decode(new Uint8Array(b,0,Math.min(1024,b.byteLength))),pdf=h.includes('%PDF-')||/\.pdf$/i.test(f.name);let k;
-    if(pdf)k=kur(await pdfKitap(b,f.name,(n,t)=>durum(`${f.name}: sayfa ${n} / ${t} yazıya çevriliyor...`)));else k=await epub(b);
+if(pdf){k=await pdfKitap(b,f.name,(n,t)=>durum(`${f.name}: sayfa ${n} / ${t} yazıya çevriliyor...`));if(k.tarama){son=await ocrEkle(k,b);continue}k=kur(k)}else k=await epub(b);
     durum(`${k.raf.ad} rafa konuyor...`);await koy(k);son=k.raf}catch(e){H.push(`${f.name}: ${e?.name==='QuotaExceededError'?'Cihazda yer kalmadı.':e?.name==='Error'?e.message:e?.name==='NotReadableError'?'Dosya telefona inmemiş olabilir. Dosyalar uygulamasında bir kez açıp yeniden dene.':'Dosya okunamadı. Ayrıntı: '+(e?.message||e)}`)}}
   navigator.storage?.persist?.().catch(()=>{});M=null;await ev();durum(H.join(' '));if(H.length)kutu([el('h2','','Eklenemedi'),...H.map(h=>{const p=el('p','',h);p.style.overflowWrap='anywhere';return p})],[['Tamam',()=>{}]]);else if(son&&fs.length===1){ezgi(523,784);kitapAc(son)}}
 let sur=0;addEventListener('dragenter',e=>{e.preventDefault();sur++;$('birak').hidden=false});addEventListener('dragleave',()=>{if(--sur<=0){sur=0;$('birak').hidden=true}});addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();sur=0;$('birak').hidden=true;kurtDur();yukle(e.dataTransfer.files)});
@@ -579,7 +623,7 @@ let sur=0;addEventListener('dragenter',e=>{e.preventDefault();sur++;$('birak').h
 /* --- Düğmeler --- */
 for(const b of document.querySelectorAll('.eve'))b.onclick=ev;
 $('karneAc').onclick=karne;$('devam').onclick=()=>{K=RAF.find(k=>k.id===S.son);okuAc()};$('avAc').onclick=avBasla;$('kbasla').onclick=()=>okuAc();
-$('sil').onclick=async e=>{if(e.target.textContent==='Kitabı sil'){e.target.textContent='Silmek için yine bas';return}await depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').delete(K.id);t.objectStore('metin').delete(K.id)});if(S.son===K.id)S.son='';save();M=null;ev()};
+$('sil').onclick=async e=>{if(e.target.textContent==='Kitabı sil'){e.target.textContent='Silmek için yine bas';return}if(OC?.id===K.id)OC.dur=true;await ocrSil(K.id);await depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').delete(K.id);t.objectStore('metin').delete(K.id)});if(S.son===K.id)S.son='';save();M=null;ev()};
 $('okucik').onclick=()=>{kurtDur();O.t0=0;kilit?.release?.().catch(()=>{});kitapAc(K)};
 $('geri').onclick=onceki;$('ileri').onclick=ileri;$('sal').onclick=kurtSal;
 $('avcik').onclick=()=>{if(av.ac)avSon()};
@@ -591,7 +635,7 @@ addEventListener('keydown',e=>{if($('kutu').open||$('ayar').open||e.ctrlKey||e.m
 /* --- Açılış --- */
 if(S.hizS!==3){S.hizS=3;S.ayar.hiz=200;save()} // hız sürgüsü geldi, herkes orta hızdan başlar
 tema();
-(async()=>{if(!S.basla){try{const k=ornek();await koy(k);S.basla=true;S.son=k.raf.id;save()}catch{}}await ev();document.fonts.ready.then(()=>ekran==='ev'&&gunAnim())})();
+(async()=>{if(!S.basla){try{const k=ornek();await koy(k);S.basla=true;S.son=k.raf.id;save()}catch{}}await ev();ocrSira();document.fonts.ready.then(()=>ekran==='ev'&&gunAnim())})();
 if('serviceWorker' in navigator&&/\/kitap\/(index\.html)?$/.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
