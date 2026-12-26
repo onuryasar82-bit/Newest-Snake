@@ -11,7 +11,7 @@ Eski tuşlu telefonların yılan oyunu. Tek dosya, kurulum gerekmez.
 
 ## Kitap Kurdu
 
-EPUB kitapları piksel ekranda, oyun gibi okutan ayrı bir sayfa: `kitap/`
+EPUB ve PDF kitapları piksel ekranda, oyun gibi okutan ayrı bir sayfa: `kitap/`
 
 **Oku:** https://onuryasar82-bit.github.io/Newest-Snake/kitap/
 
@@ -19,4 +19,5 @@ EPUB kitapları piksel ekranda, oyun gibi okutan ayrı bir sayfa: `kitap/`
 - **Kurdu sal** seçilen hızda satırların üstünde yürür ve sayfayı kendi çevirir.
 - Her 5 sayfa bir **Kelime avı** bileti verir: okunan kelimelerin harfleriyle yılan oyunu.
 - Kitaplar ve ilerleme yalnızca kullanılan tarayıcıda durur, hiçbir yere gönderilmez. Kopya korumalı (DRM) kitaplar açılmaz.
+- PDF'lerin yazısı okunur, başlık ve paragraflara ayrılır; resimler alınmaz. Taranmış (resimden oluşan) PDF'ler açılmaz. Okuma pdf.js 5.4.296 ile yapılır (Apache 2.0, `kitap/pdf-LICENSE.txt`).
 - Yazı tipi: Jersey 15, SIL Open Font License (`kitap/piksel-LICENSE.txt`).

@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <title>Kitap kurdu</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="EPUB kitaplarını yükle, okudukça büyüyen piksel kurtla oku.">
+<meta name="description" content="EPUB ve PDF kitaplarını yükle, okudukça büyüyen piksel kurtla oku.">
 <link rel="icon" href="simge.png"><link rel="apple-touch-icon" href="simge.png">
 <link rel="manifest" href="uygulama.webmanifest"><meta name="theme-color" content="#a9c022">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kitap Kurdu">
@@ -34,10 +34,10 @@ button:disabled{opacity:.4;cursor:default}
 .kapak canvas{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
 .kapak b{padding:12px;font-size:25px;line-height:1.1;overflow-wrap:anywhere;align-self:start}
 .kapak.ekle{place-items:center;border-style:dashed;text-align:center;font-size:25px;padding:12px;cursor:pointer}
+.ekler{aspect-ratio:2/3;display:grid;gap:8px}.ekler .ekle{aspect-ratio:auto;min-height:0}
 .cubuk{height:12px;border:2px solid var(--ink);padding:2px}.cubuk i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--ink) 0 5px,#0000 5px 6px)}
 .ad{line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #dosya{position:absolute;opacity:0;width:1px;height:1px}
-#dosya:focus-visible+*{outline:3px solid var(--yem)}
 .kitapust{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:start}
 .kitapust>div:last-child{display:grid;gap:8px}
 #bolumler{display:grid}
@@ -135,8 +135,8 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <div class="sira"><button id="ses">Ses</button><button id="gecit">Kelime soruları</button></div>
   <fieldset><legend>İlerleme yedeği</legend><p class="ince" style="margin-bottom:8px">Kitap dosyaları yedeğe girmez. Yeni cihazda kodu yapıştır, kitabı yeniden ekle; kaldığın yer geri gelir.</p><textarea id="yedek" aria-label="Yedek kodu" spellcheck="false" placeholder="Kodu buraya yapıştır"></textarea><div class="sira" style="margin-top:8px"><button id="yedekAl">Kodu kopyala</button><button id="yedekVer">Koddan yükle</button></div><p id="yedekDurum" role="status"></p></fieldset>
 </div></dialog>
-<input type="file" id="dosya" accept=".epub,application/epub+zip" multiple tabindex="-1" aria-label="EPUB dosyası seç">
-<div id="birak" hidden>EPUB'u bırak</div>
+<input type="file" id="dosya" multiple tabindex="-1" aria-label="Kitap dosyası seç">
+<div id="birak" hidden>Kitabı bırak</div>
 
 <script>
 {
@@ -283,7 +283,7 @@ async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.object
   $('durum').textContent=[se?se+' günlük seri':'Seri bugün başlayabilir',unvan()+', seviye '+seviye(),S.jeton+' jeton'].join('   ·   ');
   const s=RAF.find(k=>k.id===S.son);$('devam').hidden=!s;if(s)$('devam').firstChild.textContent=s.ad;
   $('avAc').textContent=S.bilet?`Kelime avına çık (${S.bilet} bilet)`:`Kelime avı: ${Math.ceil((5*SAYFA-S.biletK)/SAYFA)} sayfa sonra bilet`;$('avAc').disabled=!S.bilet||!RAF.length;
-  const L=el('label');L.htmlFor='dosya';const E=el('span','kapak ekle','EPUB ekle');L.tabIndex=0;L.setAttribute('role','button');L.append(E,el('span','ad ince','Dosyayı seç ya da sürükle'));L.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('dosya').click()}};
+  const L=el('div'),E=el('div','ekler');E.append(...[['EPUB ekle','.epub,application/epub+zip'],['PDF ekle','.pdf,application/pdf']].map(([t,a])=>{const b=el('button','kapak ekle',t);b.onclick=()=>{$('dosya').accept=a;$('dosya').click()};return b}));L.append(E,el('span','ad ince','Dosyayı seç ya da sürükle'));
   $('raf').replaceChildren(L,...RAF.map(k=>{const b=el('button'),c=el('span','kapak'),q=kayit(k.id),y=el('span','cubuk'),i=el('i');i.style.width=Math.min(100,okunan(q)/k.w*100)+'%';y.append(i);b.append(c,el('span','ad',k.ad),y);b.onclick=()=>kitapAc(k);kapakCiz(c,k);return b}));
   gunAnim()}
 function durum(t){$('yukle').hidden=!t;$('yukle').textContent=t}
@@ -488,7 +488,9 @@ let enSon='',rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(
 
 /* --- Yükleme --- */
 async function yukle(fs){fs=[...fs];if(!fs.length)return;await ev();const H=[];let son=null;
-  for(const f of fs){durum(`${f.name} açılıyor...`);try{const k=await epub(await f.arrayBuffer());durum(`${k.raf.ad} rafa konuyor...`);await koy(k);son=k.raf}catch(e){H.push(`${f.name}: ${e?.name==='QuotaExceededError'?'Cihazda yer kalmadı.':e?.name==='Error'?e.message:'Dosya okunamadı, bozuk olabilir.'}`)}}
+  for(const f of fs){durum(`${f.name} açılıyor...`);try{const b=await f.arrayBuffer(),h=new TextDecoder('latin1').decode(new Uint8Array(b,0,Math.min(1024,b.byteLength))),pdf=h.includes('%PDF-')||/\.pdf$/i.test(f.name);let k;
+    if(pdf){let m;try{m=await import('./pdf-kitap.js')}catch{throw Error('PDF okuyucu yüklenemedi. İnternetini kontrol edip yeniden dene.')}k=kur(await m.pdfKitap(b,f.name,(n,t)=>durum(`${f.name}: sayfa ${n} / ${t} yazıya çevriliyor...`)))}else k=await epub(b);
+    durum(`${k.raf.ad} rafa konuyor...`);await koy(k);son=k.raf}catch(e){H.push(`${f.name}: ${e?.name==='QuotaExceededError'?'Cihazda yer kalmadı.':e?.name==='Error'?e.message:'Dosya okunamadı, bozuk olabilir.'}`)}}
   navigator.storage?.persist?.().catch(()=>{});M=null;await ev();durum(H.join(' '));if(son&&fs.length===1){ezgi(523,784);kitapAc(son)}}
 $('dosya').onchange=async e=>{const f=[...e.target.files];e.target.value='';await yukle(f)};
 let sur=0;addEventListener('dragenter',e=>{e.preventDefault();sur++;$('birak').hidden=false});addEventListener('dragleave',()=>{if(--sur<=0){sur=0;$('birak').hidden=true}});addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();sur=0;$('birak').hidden=true;kurtDur();yukle(e.dataTransfer.files)});
