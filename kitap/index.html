@@ -531,7 +531,9 @@ function sayfa(i,w=-1){O.i=i;$('akis').style.transform=`translateX(${-i*O.G}px)`
   O.acc=0;O.t0=document.hidden?0:performance.now();O.wi=O.bas[i];for(const s of $('akis').querySelectorAll('.y'))s.classList.remove('y');
   // Kurt bu sayfada durdurulduysa aynı kelimeden sürer; yürürken yeni sayfaya geçtiyse baştan başlar
   const kw=(q.kw??-1)-O.w0;if(kw>O.bas[i]&&kw<O.bas[i+1]&&(!O.git||w>=0)){O.wi=kw;O.acc=(q.ks||0)*1000;for(let j=O.bas[i];j<kw;j++)O.sp[j].classList.add('y')}else if(O.git)q.kw=O.w0+O.bas[i];
-  satirlar();kurtCiz();tusYaz()}
+  if(O.git||O.wi>O.bas[i])kuyruk();satirlar();kurtCiz();tusYaz()}
+// Önceki sayfada başlayıp bu sayfaya bölünen kelimenin devamı da yenmiş görünsün
+function kuyruk(){const s=O.sp?.[O.bas[O.i]-1];if(!s)return;const r=[...s.getClientRects()].at(-1);if(r&&Math.floor((r.left-$('akis').getBoundingClientRect().left+1)/O.G)===O.i)s.classList.add('y')}
 function kurtYaz(ms){if(O.mesgul||!K||!O.sp?.length)return;const i=Math.floor(O.wi);if(i<O.bas[O.i]||i>=O.bas[O.i+1])return;const q=kayit(K.id);q.kw=q.pos=O.yerim=O.w0+i;q.sec=O.p;q.ks=gecen();q.t=Date.now();save(ms)}
 const gecen=()=>(O.acc+(O.t0?performance.now()-O.t0:0))/1000;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(O.t0)O.acc+=performance.now()-O.t0;O.t0=0;kurtDur();if(av.ac)av.dur=true}else if(ekran==='oku'&&!$('kutu').open){O.t0=performance.now();navigator.wakeLock?.request('screen').catch(()=>{})}});
@@ -584,7 +586,7 @@ function kurtCiz(){const cv=$('kurt'),x=tuval(cv,$('sayfa').clientWidth,$('sayfa
 let kRaf=0,kT=0;
 function kurtDur(){if(O.git)kurtYaz(500);O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
 function tusYaz(){$('sal').textContent=O.git?'Dur':O.bas&&O.wi>O.bas[O.i]?'Devam et':'Kurdu sal';$('hizay').value=S.ayar.hiz;$('hizyaz').textContent=S.ayar.hiz}
-function kurtSal(){if(O.git)return kurtDur();try{ac??=new AudioContext;ac.resume()}catch{}O.git=O.oynadi=true;tusYaz();kT=O.ky=performance.now();kRaf=requestAnimationFrame(yuru)}
+function kurtSal(){if(O.git)return kurtDur();try{ac??=new AudioContext;ac.resume()}catch{}O.git=O.oynadi=true;if(!O.mesgul)kuyruk();tusYaz();kT=O.ky=performance.now();kRaf=requestAnimationFrame(yuru)}
 async function yuru(t){if(!O.git)return;const dt=Math.min(100,t-kT)/1000;kT=t;
   if(!O.mesgul){const son=O.bas[O.i+1],i=Math.floor(O.wi);
     if(i>=son){await(O.bas[O.i]===son?bekle(1500):0);if(!O.git)return;await ileri();kT=performance.now()}
