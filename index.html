@@ -138,17 +138,17 @@ function pick(two,salt=two?1e6:0,test=null){const rnd=rng(g.seed+g.eaten*7919+sa
 /* Meydan okuma: #m<seviye>-<sıra>-<bonus>-<tohum>-<puan> */
 /* SOLO: oyun Claude dışında, kendi adresinde açık; internet düellosu o zaman aktarma sunucusu üzerinden gider */
 const SOLO=/\.github\.io$|^(localhost|127\.0\.0\.1)$/.test(location.hostname),URL0=SOLO?location.origin+location.pathname:'https://claude.ai/artifact/GKQ83h7tB936u6N1UvX4zd';let ch=null;
-const readHash=()=>{const m=/^#m([1-9])-(\d\d)(?:x(\d\d))?-([0-9a-f]{1,3})-([0-9a-z]{1,6})-(\d{1,5})$/.exec(location.hash);if(!m||+m[2]<15||+m[2]>26)return null;const wd=+(m.splice(3,1)[0]||16);if(wd<16||wd>CW)return null;return{level:+m[1],R:+m[2],C:wd,bonus:!!(parseInt(m[3],16)&1),maze:parseInt(m[3],16)>>1&3,sp:!!(parseInt(m[3],16)&8),ob:!!(parseInt(m[3],16)&16),pool:parseInt(m[3],16)&32?parseInt(m[3],16)&2048?ALL:parseInt(m[3],16)&1024?ALL1:ALL0:null,z2:!!(parseInt(m[3],16)&1024),ev:parseInt(m[3],16)&64?3:0,pkOn:!!(parseInt(m[3],16)&128),km:!!(parseInt(m[3],16)&256),jr:!!(parseInt(m[3],16)&512),seed:parseInt(m[4],36),score:+m[5]}};
+const readHash=()=>{const m=/^#m([1-9])-(\d\d)(?:x(\d\d))?-([0-9a-f]{1,4})-([0-9a-z]{1,6})-(\d{1,5})$/.exec(location.hash);if(!m||+m[2]<15||+m[2]>26)return null;const wd=+(m.splice(3,1)[0]||16);if(wd<16||wd>CW)return null;return{level:+m[1],R:+m[2],C:wd,bonus:!!(parseInt(m[3],16)&1),maze:parseInt(m[3],16)>>1&3,sp:!!(parseInt(m[3],16)&8),ob:!!(parseInt(m[3],16)&16),pool:parseInt(m[3],16)&32?parseInt(m[3],16)&2048?ALL:parseInt(m[3],16)&1024?ALL1:ALL0:null,z2:!!(parseInt(m[3],16)&1024),ev:parseInt(m[3],16)&64?3:0,pkOn:!!(parseInt(m[3],16)&128),km:!!(parseInt(m[3],16)&256),jr:!!(parseInt(m[3],16)&512),yv:!!(parseInt(m[3],16)&4096),seed:parseInt(m[4],36),score:+m[5]}};
 const today=()=>{const d=new Date;return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const dayName=k=>{const d=new Date(k*864e5);return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')};
 const played=()=>set.day?.k===today();
 function daily(){const k=today();set.st.gun=set.day?.k===k-1?set.st.gun+1:1;set.day={k,score:0};start({level:4,R:18,C:broad(),bonus:true,maze:k%4,seed:(Math.imul(k,2654435761)>>>0)%2e9,score:null,daily:k});award()}
-const dareText=()=>mode==='tasi'||mode==='wait'&&!wait&&!SOLO?moveLink():mode==='wait'?`Hadi yılan oynayalım! Linki aç, eşleşince oyun kendiliğinden başlar: ${URL0}#${SOLO&&oda?'oda-'+oda:'duello'}`:mode==='daily'||g.daily?`Yılan günün oyunu ${dayName(set.day.k)}: ${set.day.score} puan. Bugün herkese aynı yemler, tek hak! ${URL0}#gun`:`Yılan oyununda tek canla ${g.first??g.score} puan yaptım. Aynı yemlerle beni geçebilir misin? ${URL0}#m${g.level}-${R}${C>16?'x'+C:''}-${(+g.bonus+2*(g.maze||0)+(g.spOn?8:0)+(g.obOn?16:0)+(g.spOn&&g.pool?32:0)+(g.ev?64:0)+(g.pkOn?128:0)+(g.km?256:0)+(g.jr?512:0)+(g.z2?1024:0)+(g.spOn&&g.pool?.includes(22)?2048:0)).toString(16)}-${g.seed.toString(36)}-${g.first??g.score}`;
-function start(c=null){if(c?.R){ch=c;rows(c.R,c.C||16);size()}else{ch=null;fit()}ch=c;g={seed:c?.seed??(Math.random()*2e9|0),bonus:c?.bonus??set.bonus,target:c?.score??null,maze:c?.maze??set.maze,kind:c?.kind||'',spOn:c?!!c.sp:set.sp,pool:c?c.pool||null:ALL,noM:!!c?.noM,ev:c?c.ev||0:set.ob?3:0,kir:null,dark:0,pkOn:c?!!c.pkOn:set.gs,pk:[],offer:null,km:c?!!c.km:true,kmE:-1,kmc:0,ss:0,jr:c?!!c.jr:set.bol,z2:!c||!!c.z2,cars:null,mud:null,n:0,z:0,ze:0,po:null,sl:null,ht:0,fire:0,fire0:1,mt:null,raid:null,rd:false,bn:null,b:null,me:0,rep:!!c?.rep,jet:0,sh:false,feast:null,ft:0,obOn:c?!!c.ob:set.ob,rocks:[],sp:null,fx:null,mouse:null,wrap:!!c?.wrap,gates:null,limit:c?.limit??null,goal:c?.goal||0,task:c?.task||null,cnt:{B:4,R:0,C:0,F:0,O:0,K:0},no:c?.no??0,log:!c||c.kind==='race'?'':null,gh:c?.log?{s:[[6,6],[5,6],[4,6],[3,6]],i:0,log:c.log}:null,daily:c?.daily||0,lives:c?c.lives||0:3,first:null,grow:0,run:0,badge:false,passed:false,msg:"",s:[[6,6],[5,6],[4,6],[3,6]],d:'right',score:0,eaten:0,m:0,t:0,t0:1,note:0,bug:null,food:null,level:c?.level??set.level,grace:false,rec:false};if(c?.gate)gates();if(c?.boss>=0)newBoss(c.boss);g.food=pick();q=[];acc=0;mode='play';fxp=[];pops=[];set.st.oyun++;tick('oyun');save();$('say').textContent=''}
+const dareText=()=>mode==='tasi'||mode==='wait'&&!wait&&!SOLO?moveLink():mode==='wait'?`Hadi yılan oynayalım! Linki aç, eşleşince oyun kendiliğinden başlar: ${URL0}#${SOLO&&oda?'oda-'+oda:'duello'}`:mode==='daily'||g.daily?`Yılan günün oyunu ${dayName(set.day.k)}: ${set.day.score} puan. Bugün herkese aynı yemler, tek hak! ${URL0}#gun`:`Yılan oyununda tek canla ${g.first??g.score} puan yaptım. Aynı yemlerle beni geçebilir misin? ${URL0}#m${g.level}-${R}${C>16?'x'+C:''}-${(+g.bonus+2*(g.maze||0)+(g.spOn?8:0)+(g.obOn?16:0)+(g.spOn&&g.pool?32:0)+(g.ev?64:0)+(g.pkOn?128:0)+(g.km?256:0)+(g.jr?512:0)+(g.z2?1024:0)+(g.spOn&&g.pool?.includes(22)?2048:0)+(g.yo?4096:0)).toString(16)}-${g.seed.toString(36)}-${g.first??g.score}`;
+function start(c=null){if(c?.R){ch=c;rows(c.R,c.C||16);size()}else{ch=null;fit()}ch=c;g={seed:c?.seed??(Math.random()*2e9|0),bonus:c?.bonus??set.bonus,target:c?.score??null,maze:c?.maze??set.maze,kind:c?.kind||'',spOn:c?!!c.sp:set.sp,pool:c?c.pool||null:ALL,noM:!!c?.noM,ev:c?c.ev||0:set.ob?3:0,kir:null,dark:0,pkOn:c?!!c.pkOn:set.gs,pk:[],offer:null,km:c?!!c.km:true,kmE:-1,kmc:0,ss:0,jr:c?!!c.jr:set.bol,z2:!c||!!c.z2,yo:!c||!!c.yv,yv:null,yn:0,cars:null,mud:null,n:0,z:0,ze:0,po:null,sl:null,ht:0,fire:0,fire0:1,mt:null,raid:null,rd:false,bn:null,b:null,me:0,rep:!!c?.rep,jet:0,sh:false,feast:null,ft:0,obOn:c?!!c.ob:set.ob,rocks:[],sp:null,fx:null,mouse:null,wrap:!!c?.wrap,gates:null,limit:c?.limit??null,goal:c?.goal||0,task:c?.task||null,cnt:{B:4,R:0,C:0,F:0,O:0,K:0},no:c?.no??0,log:!c||c.kind==='race'?'':null,gh:c?.log?{s:[[6,6],[5,6],[4,6],[3,6]],i:0,log:c.log}:null,daily:c?.daily||0,lives:c?c.lives||0:3,first:null,grow:0,run:0,badge:false,passed:false,msg:"",s:[[6,6],[5,6],[4,6],[3,6]],d:'right',score:0,eaten:0,m:0,t:0,t0:1,note:0,bug:null,food:null,level:c?.level??set.level,grace:false,rec:false};if(c?.gate)gates();if(c?.boss>=0)newBoss(c.boss);g.food=pick();q=[];acc=0;mode='play';fxp=[];pops=[];set.st.oyun++;tick('oyun');save();$('say').textContent=''}
 /* Modlar */
 /* SIMPLE: yalnız yem. Her yem 1 puan, her 5 yemde bir kademe (%8) hız; başka hiçbir kural, süre ya da yazı yok */
 const modeSimple=()=>start({kind:'simple',maze:0,bonus:false,lives:3}),simple=()=>g?.kind==='simple';
-const mode60=()=>start({kind:'t60',km:true,limit:60000,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL}),modeWrap=()=>start({kind:'wrap',pkOn:set.gs,km:true,wrap:true,lives:3,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL}),modeGate=()=>start({kind:'gate',pkOn:set.gs,km:true,gate:true,maze:0,lives:3,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL});
+const mode60=()=>start({kind:'t60',yv:true,km:true,limit:60000,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL}),modeWrap=()=>start({kind:'wrap',yv:true,pkOn:set.gs,km:true,wrap:true,lives:3,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL}),modeGate=()=>start({kind:'gate',yv:true,pkOn:set.gs,km:true,gate:true,maze:0,lives:3,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL});
 const opened=i=>i===0||set.adv[i-1]>0;
 function chapter(i){const[maze,goal,level,f]=ADV[i];start({kind:'adv',km:true,no:i,R:18,C:broad(),maze,goal,level,wrap:!!(f&1),gate:!!(f&2),sp:!!(f&4),ob:!!(f&8),pool:ALL,bonus:true,lives:2})}
 /* Jeton: böcek, fare 1; her 5 yem 1; görev 3 (bölge sonu 10); günlük görev 15 */
@@ -237,7 +237,7 @@ function duty0(){if(set.yol>99){set.yol=0;save();return}dropQ();start(duty(set.y
 const GK='yilan-hayalet';let ghost=null;try{const o=JSON.parse(localStorage.getItem(GK)||'null');if(o&&typeof o.log==='string'&&o.R>=15&&o.R<=26&&(!o.C||o.C>=16&&o.C<=CW)&&o.score>0)ghost=o}catch{}
 const race=()=>{if(ghost)start({...ghost,kind:'race'});else{mode='nogh';dirty=true}};
 function keep(){if(g.log===null||g.log===undefined||g.first!==null||g.log.length>3e4||g.score<=(ghost?ghost.score:0))return;
- ghost={seed:g.seed,level:g.level,R,C,maze:g.maze,bonus:g.bonus,sp:g.spOn,ob:g.obOn,pool:g.pool,ev:g.ev,pkOn:g.pkOn,km:g.km,jr:g.jr,z2:g.z2,score:g.score,log:g.log};try{localStorage.setItem(GK,JSON.stringify(ghost))}catch{}}
+ ghost={seed:g.seed,level:g.level,R,C,maze:g.maze,bonus:g.bonus,sp:g.spOn,ob:g.obOn,pool:g.pool,ev:g.ev,pkOn:g.pkOn,km:g.km,jr:g.jr,z2:g.z2,yv:g.yo,score:g.score,log:g.log};try{localStorage.setItem(GK,JSON.stringify(ghost))}catch{}}
 function ghostStep(){const h=g.gh;if(!h||h.i>=h.log.length){g.gh=null;return}
  let to=null;if(h.log[h.i]==='@'){to=[parseInt(h.log[h.i+1],36),parseInt(h.log[h.i+2],36)];h.i+=3}
  const c=h.log[h.i++]||'',l=c.toLowerCase(),d={u:'up',d:'down',l:'left',r:'right'}[l];if(d){h.s.unshift(to||[(h.s[0][0]+DIR[d][0]+C)%C,(h.s[0][1]+DIR[d][1]+R)%R]);if(c===l)h.s.pop()}
@@ -342,7 +342,7 @@ function zoneStep(e0){const z=zt();if(g.bn&&--g.bn.n<=0)g.bn=null;
  if(g.mt)miniStep();if(g.raid&&--g.raid.t<=0)raidEnd(false);
  if(z===4&&g.n%4===0){const d=Object.values(DIR)[rng(g.seed+g.eaten*23|0)()*4|0],a=(g.food[0]+d[0]+C)%C,b=(g.food[1]+d[1]+R)%R;if(free(a,b))g.food=[a,b]}
  if(!cold()){if(g.cars&&g.n%2===0)carStep();if(z===9&&g.n%8===0)lava()}
- if(g.eaten>e0){g.ze++;if(z===5)shroom(...g.s[0]);if(g.ze>=GOAL&&!g.po&&!g.raid)door();
+ if(g.eaten>e0){g.ze++;if(z===5&&!(g.yv&&g.grow))shroom(...g.s[0]);if(g.ze>=GOAL&&!g.po&&!g.raid)door();
   if(g.ze>=7&&!g.rd&&!busy()&&!g.po&&![3,6,8].includes(z)&&!g.offer)raid();else if(g.ze%6===3&&!busy()&&!g.offer)mini()}
  if(g.ht>=100&&!busy()&&!g.offer&&!(g.note>9)&&!g.po){g.fire=g.fire0=Math.round(8e3/pace());g.note=6;g.msg='ATEŞ';jolt();burst(...g.s[0],14);[523,659,784,1047,1319].forEach((f,i)=>beep(f,.05,i*.05));buzz([30,20,30,20,90])}
  if(onPo(...g.s[0]))zone()}
@@ -355,8 +355,42 @@ function tune(){if(!set.mus||simple()||g.n%2)return;const a=TUNE[zt()],i=(g.n/2)
 /* HAYALET sürerken yılan kendinden, labirentten ve dış duvardan geçer */
 const spook=()=>g.fx?.k===1;
 const next=d=>{let x=g.s[0][0]+DIR[d][0],y=g.s[0][1]+DIR[d][1];if(g.wrap||spook()){x=(x+C)%C;y=(y+R)%R}return[x,y]};
+/* Yenen yem sayısına göre gelenler: güç, böcek, özel yem, kirpi, engel, fare */
+function spawn(){const[x,y]=g.s[0];
+  if(has(3)&&g.eaten%15===0)g.sh=true;if(g.pkOn&&g.eaten%10===0)offer();
+  /* Süreli bonus: her 5 yemde bir böcek; çabuk yenirse 10, son anda 2 kat seviye puanı */
+  if(g.bonus&&!g.bug&&!g.sp&&g.eaten%5===3){const b=pick(true);if(b){const t=Math.ceil((Math.abs(b[0]-x)+Math.abs(b[1]-y))*1.4)+8;g.bug={x:b[0],y:b[1],t,t0:t,k:(g.seed+g.eaten)%4}}}
+  if(g.spOn&&!g.bug&&!g.sp&&g.eaten%(has(7)?2:g.pool?3:5)===1)special();
+  if(g.ev&1&&!g.kir&&zt()!==3&&g.eaten%9===5)kirpi();
+  if(g.ev&2&&zt()!==3&&g.eaten%16===11){g.dark=45;g.note=8;g.msg='KARANLIK';beep(200,.1);beep(150,.16,.1)}
+  if(g.obOn&&![3,5,6,9].includes(zt())&&g.eaten>3&&g.eaten%(has(1)?2:3)===1)rock();
+  if(g.spOn&&!g.noM&&!g.mouse&&g.eaten%4===2){const m=pick(false,5e6);if(m){g.mouse={x:m[0],y:m[1],t:70};g.note=6;g.msg='FARE'}}
+}
+function gotBug(){g.score+=pt(g.level*(has(1)?3:1)*Math.max(2,Math.ceil(10*g.bug.t/g.bug.t0)));g.bug=null;g.cnt&&g.cnt.C++;set.st.bocek++;coin(1);tick('bocek');beep(1046,.05);beep(1318,.05,.06);beep(1568,.1,.12);buzz([30,30,60])}
+function gotMouse(){g.mouse=null;g.cnt&&g.cnt.F++;coin(1);g.score+=pt(g.level*(has(1)?24:8));g.note=8;g.msg='YAKALADIN';tick('fare');beep(1318,.05);beep(1760,.1,.06);buzz([30,30,60])}
+/* Yavrular: boy 15 olunca kuyruktan üç yavru çıkar, 20 saniye yem, böcek, fare ve iyi özel yemleri toplar, sonra kaybolur.
+   Kimseye çarpmazlar. Topladıkları yem büyük yılanı uzatır. Yenileri, öncekiler gittikten 12 yem sonra gelir */
+const YAV=2e4,YBOY=15,KOTU=[0,10,11,12,14,19];
+function birth(){const n=g.s.length;g.yv={t:YAV,n:0,a:[1,4,7].map(i=>({s:[g.s[n-i],g.s[n-i],g.s[n-i]]}))};g.note=14;g.msg='YAVRULAR';burst(...g.s[n-1],14);[1047,1319,1568,1319,1568,2093].forEach((f,i)=>beep(f,.05,i*.07));buzz([20,30,20,30,20])}
+function chase(b,tg){const k=(x,y)=>y*C+x,no=new Set(g.maze>0?walls(g.maze):[]),D4=Object.values(DIR);
+ for(const c of g.rocks)if(c.w<=2)for(const p of c.c)no.add(k(...p));for(const p of g.s.slice(0,-1))no.add(k(...p));if(g.b)for(const p of g.b.s)no.add(k(...p));if(g.kir)no.add(k(g.kir.x,g.kir.y));
+ const Q=[[...b.s[0],null]];no.add(k(...b.s[0]));for(let i=0;i<Q.length;i++){const[x,y,f]=Q[i];if(tg.has(k(x,y)))return{f,at:k(x,y)};
+  for(const[a,d]of D4){let u=x+a,v=y+d;if(g.wrap){u=(u+C)%C;v=(v+R)%R}if(u<0||v<0||u>=C||v>=R||no.has(k(u,v)))continue;no.add(k(u,v));Q.push([u,v,f||[u,v]])}}return null}
+function babyEat(x,y){g.eaten++;set.st.yem++;tick('yem');if(g.eaten%5===0)coin(1);heat(8);g.score+=pt(g.level*Math.max(1,g.m));if(g.b)g.me++;if(!(has(4)&&g.eaten%2===0))g.grow++;
+ g.food=null;g.food=pick();if(!g.food)return die();if(g.m)g.t=g.t0=Math.ceil((far(...g.food)*1.4+5)*(has(2)?.8:1)*(has(8)?.8:1));
+ spawn();if(g.eaten%5===0){g.note=8;g.msg='HIZ '+Math.max(1,1+g.eaten/5-(g.jr?g.z:0))}burst(x,y,6);beep(1568,.03);beep(2093,.04,.04)}
+function babies(e0){const y=g.yv,k=(a,b)=>b*C+a;let got=false;if((y.t-=pace())<=0){for(const b of y.a)burst(...b.s[0],8);g.yv=null;g.yn=g.eaten+12;beep(1568,.05);beep(1047,.08,.07);return false}
+ if(++y.n%3===0)return false;const used=new Set;
+ for(const b of y.a){const tg=new Set;if(g.food&&g.eaten===e0)tg.add(k(...g.food));if(g.sp&&!KOTU.includes(g.sp.k))for(const i of[0,1])for(const j of[0,1])tg.add(k(g.sp.x+i,g.sp.y+j));if(g.bug)for(const i of[0,1])tg.add(k(g.bug.x+i,g.bug.y));if(g.mouse)tg.add(k(g.mouse.x,g.mouse.y));g.feast?.forEach(p=>tg.add(k(...p)));
+  used.forEach(v=>tg.delete(v));let w=tg.size?chase(b,tg):null;if(w){used.add(w.at);w.f=w.f||[...b.s[0]]}else{w=chase(b,new Set([k(...g.s.at(-1))]));if(w&&Math.abs(b.s[0][0]-g.s.at(-1)[0])+Math.abs(b.s[0][1]-g.s.at(-1)[1])<4)w=null}
+  if(!w?.f)continue;if(w.f+''!==b.s[0]+''){b.s.unshift(w.f);b.s.length=3}const[a,c]=w.f,s=g.score;
+  if(g.food&&g.eaten===e0&&a===g.food[0]&&c===g.food[1]){babyEat(a,c);got=true;if(mode!=='play')return true}
+  else if(onSp(a,c)&&!KOTU.includes(g.sp.k)){takeSp();got=true}else if(onBug(a,c)){gotBug();got=true}else if(g.mouse&&g.mouse.x===a&&g.mouse.y===c){gotMouse();got=true}
+  else{const i=g.feast?g.feast.findIndex(p=>p[0]===a&&p[1]===c):-1;if(i>=0){g.feast.splice(i,1);if(!g.feast.length)g.feast=null;g.score+=pt(g.level*3);got=true;beep(1318,.04)}}
+  if(g.score>s){pops.push({x:X(a),y:Y(c)-4,s:'+'+(g.score-s),t:600});pops=pops.slice(-3)}}
+ return got}
 function step(){
- const od=g.d,e0=g.eaten,s0=g.score;let close=g.km&&g.grace?6:0;g.n++;tune();
+ const od=g.d,e0=g.eaten;let s0=g.score,close=g.km&&g.grace?6:0;g.n++;tune();
  /* BUZ: dönüş bir kare gecikir; kayılacak kare öldürüyorsa hemen döner */
  if(g.sl){const n=next(g.sl);if(!(n[0]===g.s[1][0]&&n[1]===g.s[1][1]))g.d=g.sl;g.sl=null}
  else while(q.length){const d=q.shift(),n=next(d);if(d!==g.d&&!(n[0]===g.s[1][0]&&n[1]===g.s[1][1])){if(zt()===1&&!g.grace&&!deadly(...next(g.d)))g.sl=d;else g.d=d;break}}
@@ -382,26 +416,21 @@ function step(){
   g.food=null;g.food=pick();if(!g.food)return die();
   g.t=g.t0=Math.ceil(((Math.abs(g.food[0]-x)+Math.abs(g.food[1]-y))*1.4+5)*(has(2)?.8:1)*(has(8)?.8:1));
   if(simple()){g.t=0;g.m=0}
-  if(has(3)&&g.eaten%15===0)g.sh=true;if(g.pkOn&&g.eaten%10===0)offer();
-  /* Süreli bonus: her 5 yemde bir böcek; çabuk yenirse 10, son anda 2 kat seviye puanı */
-  if(g.bonus&&!g.bug&&!g.sp&&g.eaten%5===3){const b=pick(true);if(b){const t=Math.ceil((Math.abs(b[0]-x)+Math.abs(b[1]-y))*1.4)+8;g.bug={x:b[0],y:b[1],t,t0:t,k:(g.seed+g.eaten)%4}}}
-  if(g.spOn&&!g.bug&&!g.sp&&g.eaten%(has(7)?2:g.pool?3:5)===1)special();
-  if(g.ev&1&&!g.kir&&zt()!==3&&g.eaten%9===5)kirpi();
-  if(g.ev&2&&zt()!==3&&g.eaten%16===11){g.dark=45;g.note=8;g.msg='KARANLIK';beep(200,.1);beep(150,.16,.1)}
-  if(g.obOn&&![3,5,6,9].includes(zt())&&g.eaten>3&&g.eaten%(has(1)?2:3)===1)rock();
-  if(g.spOn&&!g.noM&&!g.mouse&&g.eaten%4===2){const m=pick(false,5e6);if(m){g.mouse={x:m[0],y:m[1],t:70};g.note=6;g.msg='FARE'}}
+  spawn();
   if(simple()){beep(784,.05);if(g.eaten%5===0)beep(1046,.07,.06);buzz(25)}else if(g.eaten%5===0){g.note=8;g.msg='HIZ '+Math.max(1,1+g.eaten/5-(g.jr?g.z:0));beep(660,.05);beep(880,.05,.06);beep(1175,.08,.12);buzz([20,40,20])}
   else{beep([0,784,880,1046,1175,1318][g.m],.05);buzz(25)}
  }else{if(g.grow)g.grow--;else g.s.pop();if(g.log!=null)g.log+=tp+(g.s.length>len?g.d[0].toUpperCase():g.d[0]);
   if(onSp(x,y)){takeSp();got=true}else
-  if(onBug(x,y)){g.score+=pt(g.level*(has(1)?3:1)*Math.max(2,Math.ceil(10*g.bug.t/g.bug.t0)));g.bug=null;g.cnt&&g.cnt.C++;set.st.bocek++;coin(1);tick('bocek');got=true;beep(1046,.05);beep(1318,.05,.06);beep(1568,.1,.12);buzz([30,30,60])}
+  if(onBug(x,y)){gotBug();got=true}
   else if(!g.bug&&!cold()&&g.fx?.k!==16&&g.t&&--g.t===0){g.m=0;heat(-30)}} /* böcek varken seri süresi durur */
  if(!cold()){if(g.bug&&--g.bug.t<=0)g.bug=null;if(g.sp&&--g.sp.t<=0)g.sp=null;if(g.feast&&--g.ft<=0)g.feast=null}
  if(g.feast){const i=g.feast.findIndex(p=>p[0]===x&&p[1]===y);if(i>=0){g.feast.splice(i,1);g.score+=pt(g.level*3);got=true;beep(988,.04);beep(1318,.05,.05);buzz(20);if(!g.feast.length)g.feast=null}}
  if(g.fx?.k===22)burn();
  if(g.fx?.k===4||has(0)&&++g.ss%3===0)pull();
- const bite=()=>{if(g.mouse&&g.mouse.x===g.s[0][0]&&g.mouse.y===g.s[0][1]){g.mouse=null;g.cnt&&g.cnt.F++;coin(1);g.score+=pt(g.level*(has(1)?24:8));got=true;g.note=8;g.msg='YAKALADIN';tick('fare');beep(1318,.05);beep(1760,.1,.06);buzz([30,30,60])}};
+ const bite=()=>{if(g.mouse&&g.mouse.x===g.s[0][0]&&g.mouse.y===g.s[0][1]){gotMouse();got=true}};
  bite();if(!cold()){if(g.mouse)mouseStep();if(g.rocks?.length)rockStep();if(g.kir)kirpiStep()}if(g.dark)g.dark--;
+ if(g.yv){const s=g.score,b=babies(e0);if(mode!=='play')return;got=b||got;s0+=g.score-s}
+ else if(g.yo&&g.s.length>=YBOY&&g.eaten>=g.yn&&!g.note&&!g.offer)birth();
  if(got){const s=set.st;s.boy=Math.max(s.boy,g.s.length);s.seri=Math.max(s.seri,g.run);s.puan=Math.max(s.puan,g.score);tick('puan',g.score,true);if(g.daily&&set.day?.k===g.daily)set.day.score=g.score;award()}
  if(g.task){g.cnt.B=Math.max(g.cnt.B,g.s.length);g.cnt.R=Math.max(g.cnt.R,g.run);if(g.task.every(t=>did(t)>=t[1]))return win()}
  if(g.b&&!cold()){bossStep();if(mode!=='play')return}
@@ -710,6 +739,7 @@ function field(hideSnake){
  else if(g.sp){sprite(SPS[g.sp.k],W-24,0);right(String(g.sp.t).padStart(2,'0'),2)}
  else if(g.bug){sprite(BUGS[g.bug.k],W-24,2);right(String(g.bug.t).padStart(2,'0'),2)}
  else if(g.fx)right(SPN[g.fx.k]+' '+g.fx.t,2);
+ else if(g.yv)right('YAVRU '+Math.ceil(g.yv.t/1e3),2);
  else if(g.task){const t=due();if(t[0]==='R'){right(prog(t),2);if(g.t)box(22,3,Math.ceil(g.t/g.t0*24),3)}else right(prog(t)+' '+UNIT[t[0]][0],2)}
  else if(g.goal){right(g.eaten+'/'+g.goal,2);if(g.t)box(22,3,Math.ceil(g.t/g.t0*20),3)}
  else if(g.t){right('X'+Math.min(has(8)?5:3,g.m+1),2);box(22,3,Math.ceil(g.t/g.t0*34),3)}
@@ -730,6 +760,7 @@ function field(hideSnake){
  if(g.mouse)sprite(['.##.','####','#..#'],X(g.mouse.x),Y(g.mouse.y));
  if(g.gates)for(const p of g.gates)sprite(['.###.','#...#','#...#','#...#','.###.'],X(p[0])-1,Y(p[1])-1);
  if(g.gh)for(const p of g.gh.s)dot(X(p[0])+1,Y(p[1])+1);
+ if(g.yv&&(g.yv.t>4e3||g.n%2))for(const{s}of g.yv.a)for(let i=2;i>=0;i--){const x=X(s[i][0]),y=Y(s[i][1]);if(!i){box(x,y,3,3);dot(x+1,y+1,0);continue}dot(x+1,y+1);const a=s[i-1][0]-s[i][0],b=s[i-1][1]-s[i][1];if(Math.abs(a)+Math.abs(b)===1)for(let j=1;j<4;j++)dot(x+1+a*j,y+1+b*j)}
  if(hideSnake)return;
  if(g.fx?.k===22)flame().slice(0,3).forEach(([c,r],i)=>{for(let j=0;j<9;j++)if((j*5+g.n*3+i)%7<4-i)dot(X(c)+j%3,Y(r)+(j/3|0))});
  g.s.forEach(([c,r],i)=>{const x=X(c),y=Y(r),n=g.s[i+1];box(x,y,3,3);
@@ -748,7 +779,7 @@ function field(hideSnake){
   if(!i){const[a,b]=DIR[g.d];if(set.sus.includes(4))for(const[u,w]of[[0,1],[1,1],[2,1],[0,2],[2,2],[0,3],[2,3]])b?dot(x+2+w,y+u):dot(x+u,y-w);if(set.sus.includes(0))dot(x+1+(b?1:0),y+1-(a?1:0),0);if(set.sus.includes(3)){dot(x+1+a*2+(b?1:0),y+1+b*2+(a?1:0));dot(x+1+a*2-(b?1:0),y+1+b*2-(a?1:0))}}});
 }
 /* Karanlık: yalnız yılanın çevresi ve yem görünür */
-function night(){const hx=X(g.s[0][0])+1,hy=Y(g.s[0][1])+1,cv3=zt()===3,q=cv3?24:g.dark>41&&g.dark%2?99:g.dark<5?40:21;for(let y=9;y<H-1;y++)for(let x=1;x<W-1;x++)if(Math.hypot(x-hx,y-hy)>q)dot(x,y,cv3&&(x+y*2)%4===0?1:0);if(cv3){if(g.food)box(X(g.food[0])-2,Y(g.food[1])-2,7,7,0);if(g.po)box(X(g.po[0])-1,Y(g.po[1])-1,9,9,0)}if(g.food)sprite(['.#.','#.#','.#.'],X(g.food[0]),Y(g.food[1]));portal()}
+function night(){const hx=X(g.s[0][0])+1,hy=Y(g.s[0][1])+1,cv3=zt()===3,lt=g.yv?g.yv.a.map(b=>[X(b.s[0][0])+1,Y(b.s[0][1])+1]):[],q=cv3?24:g.dark>41&&g.dark%2?99:g.dark<5?40:21;for(let y=9;y<H-1;y++)for(let x=1;x<W-1;x++)if(Math.hypot(x-hx,y-hy)>q&&!lt.some(([a,b])=>Math.hypot(x-a,y-b)<11))dot(x,y,cv3&&(x+y*2)%4===0?1:0);if(cv3){if(g.food)box(X(g.food[0])-2,Y(g.food[1])-2,7,7,0);if(g.po)box(X(g.po[0])-1,Y(g.po[1])-1,9,9,0)}if(g.food)sprite(['.#.','#.#','.#.'],X(g.food[0]),Y(g.food[1]));portal()}
 function panel(a,up=0){const h=a.length*10+3,y=((H+8)>>1)-(h>>1)+up;x=(W-60)>>1;box(x,y,60,h,0);box(x+1,y+1,58,1);box(x+1,y+h-2,58,1);box(x+1,y+1,1,h-2);box(x+58,y+1,1,h-2);a.forEach((s,i)=>mid(s,y+5+i*10))}
 const ctx=cv.getContext('2d');let snow=0,snowT=0;
 const gapY=()=>Math.max(9,Math.min(12,(H-26)/6|0));
