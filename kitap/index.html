@@ -59,7 +59,7 @@ button:disabled{opacity:.4;cursor:default}
 #akis blockquote{margin:0 0 .55em 1em;padding-left:.7em;border-left:3px solid var(--ink)}
 #akis hr{border:0;height:.5em;width:5em;margin:1em auto;background:repeating-linear-gradient(90deg,var(--ink) 0 .5em,#0000 .5em 1.1em)}
 #akis figure{margin:0 auto .6em;break-inside:avoid;position:relative}#akis figure>*{width:100%;height:100%;display:block;image-rendering:pixelated}#akis figure img{image-rendering:auto}
-#akis i.k{font-style:normal}#akis i.k.y{opacity:.45}#akis i.k.s{border-bottom:3px dotted var(--yem)}
+#akis i.k{font-style:normal}#akis i.k.s{border-bottom:3px dotted var(--yem)}
 .yem{all:unset;display:inline-block;width:.95em;height:.95em;margin:0 .25em;vertical-align:-.12em;cursor:pointer;position:relative;background:conic-gradient(var(--yem) 0 0) 50% 0/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 0 50%/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 100% 50%/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 50% 100%/32% 32% no-repeat}
 .yem::after{content:"";position:absolute;inset:-12px}.yem.bitti{visibility:hidden}
 #kurt{position:absolute;inset:0;pointer-events:none}
@@ -583,10 +583,16 @@ function seritCiz(){const cv=$('serit').firstChild,w=$('serit').clientWidth;if(!
 
 /* Satırların üstünde yürüyen kurt */
 function satirlar(){const R=$('sayfa').getBoundingClientRect();O.sat=[];O.yer=[];O.ort=0;for(let i=O.bas[O.i];i<O.bas[O.i+1];i++)O.ort+=O.sp[i].textContent.length+2;O.ort/=Math.max(1,O.bas[O.i+1]-O.bas[O.i]);
-  for(let i=O.bas[O.i];i<O.bas[O.i+1];i++){const r=O.sp[i].getClientRects()[0],y=r.top-R.top+r.height/2,x=r.left-R.left;let l=O.sat.at(-1);if(!l||Math.abs(l.y-y)>r.height*.6)O.sat.push(l={y,a:x,b:x});l.b=Math.max(l.b,x+r.width);O.yer.push([O.sat.length-1,x,r.width])}}
+  for(let i=O.bas[O.i];i<O.bas[O.i+1];i++){const r=O.sp[i].getClientRects()[0],y=r.top-R.top+r.height/2,x=r.left-R.left;let l=O.sat.at(-1);if(!l||Math.abs(l.y-y)>r.height*.6)O.sat.push(l={y,a:x,b:x});l.b=Math.max(l.b,x+r.width);O.yer.push([O.sat.length-1,x,r.width])}
+  // Önceki sayfadan bölünüp gelen kelimenin satırı ve sayfadaki resimler: solukluk örtüsü için
+  const ic=r=>r.left>=R.left-1&&r.left<R.right-1,k=O.sp[O.bas[O.i]-1],kr=k&&[...k.getClientRects()].filter(ic).at(-1);O.kuy=kr?kr.top-R.top+kr.height/2:null;
+  O.fig=[...$('akis').querySelectorAll('figure')].map(f=>f.getBoundingClientRect()).filter(ic).map(r=>[r.left-R.left,r.top-R.top,r.width,r.height])}
+// Kurdun gerisinde kalan her şeyi zemin rengiyle örterek soldurur. Kelimelere tek tek sınıf vermek iPhone'da sayfa başında geç yenileniyordu
+function soldur(x,l,a){const W=$('sayfa').clientWidth,L=O.sat[l],h=S.ayar.boy*1.4,orta=(p,q)=>(p+q)/2,ust=l?orta(O.sat[l-1].y,L.y):O.kuy!==null&&O.kuy<L.y-h*.4?orta(O.kuy,L.y):0,alt=O.sat[l+1]?orta(L.y,O.sat[l+1].y):L.y+h*.6;
+  x.fillStyle=renk('--bg');x.globalAlpha=.55;x.fillRect(0,0,W,ust);x.fillRect(0,ust,a,alt-ust);x.globalAlpha=1;for(const f of O.fig)x.clearRect(...f)}
 function kurtCiz(){const cv=$('kurt'),x=tuval(cv,$('sayfa').clientWidth,$('sayfa').clientHeight);if(!O.yer?.length||!O.git&&!(O.wi>O.bas[O.i]))return;
   const i=Math.min(O.yer.length-1,Math.floor(O.wi)-O.bas[O.i]),[l,a,w]=O.yer[i],f=Math.min(1,O.wi-Math.floor(O.wi)),s=Math.round(Math.max(4,S.ayar.boy/3.6)),g=Math.max(1,s*.15),kare=(X,Y)=>x.fillRect(X,Y,s-g,s-g);
-  let hx=Math.round((a+w*f)/s)*s,n=l;const boy=10+Math.min(14,Math.floor(gunV().k/SAYFA)),y0=O.sat[n].y;x.fillStyle=renk('--ink');x.globalAlpha=.24; // altındaki yazı okunsun
+  let hx=Math.round((a+w*f)/s)*s,n=l;const boy=10+Math.min(14,Math.floor(gunV().k/SAYFA)),y0=O.sat[n].y;soldur(x,l,O.wi>=O.bas[O.i+1]?$('sayfa').clientWidth:Math.max(0,a-2));x.fillStyle=renk('--ink');x.globalAlpha=.24; // altındaki yazı okunsun
 
   let px=hx-2*s;for(let k=0;k<boy*2;k++){if(px<O.sat[n].a-s){if(!n)break;n--;px=O.sat[n].b}const Y=O.sat[n].y;kare(px,Y-s);kare(px,Y);px-=s}
   x.globalAlpha=.42;for(const[c,d]of KAFA)kare(hx-s+c*s,y0-1.5*s+d*s)}
