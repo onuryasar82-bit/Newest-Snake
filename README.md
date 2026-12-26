@@ -18,6 +18,6 @@ EPUB ve PDF kitapları piksel ekranda, oyun gibi okutan ayrı bir sayfa: `kitap/
 - Okunan her sayfa (250 kelime) günlük kurdu uzatır ve kitabın tahtasında bir kare doldurur. Okunmadan geçilen sayfa sayılmaz.
 - **Kurdu sal** seçilen hızda satırların üstünde yürür ve sayfayı kendi çevirir.
 - Her 5 sayfa bir **Kelime avı** bileti verir: okunan kelimelerin harfleriyle yılan oyunu.
-- Kitaplar ve ilerleme yalnızca kullanılan tarayıcıda durur, hiçbir yere gönderilmez. Kopya korumalı (DRM) kitaplar açılmaz.
+- Kitaplar ve ilerleme kullanılan tarayıcıda durur. Sayfa claude.ai içinde açılırsa okuma geçmişi ve kitapların yazısı kişinin kendi hesabındaki özel alana da kaydedilir (Ayarlar'dan kapatılır). Kopya korumalı (DRM) kitaplar açılmaz.
 - PDF'lerin yazısı okunur, başlık ve paragraflara ayrılır; resimler alınmaz. Taranmış (resimden oluşan) PDF'ler cihazda Türkçe yazı tanımayla (tesseract.js 6.0.1, Apache 2.0, `kitap/ocr/`) sayfa sayfa çevrilir; yarıda kalırsa sonraki açılışta sürer. Okuma pdf.js 5.4.296 ile yapılır (Apache 2.0, `kitap/pdf-LICENSE.txt`).
 - Yazı tipi: Jersey 15, SIL Open Font License (`kitap/piksel-LICENSE.txt`).
