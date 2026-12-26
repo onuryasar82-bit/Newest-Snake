@@ -17,6 +17,7 @@ EPUB ve PDF kitapları piksel ekranda, oyun gibi okutan ayrı bir sayfa: `kitap/
 
 - Okunan her sayfa (250 kelime) günlük kurdu uzatır ve kitabın tahtasında bir kare doldurur. Okunmadan geçilen sayfa sayılmaz.
 - **Kurdu sal** seçilen hızda satırların üstünde yürür ve sayfayı kendi çevirir.
+- Üstteki ince çubuk kitabın yüzde kaçında olduğunu, altındaki kurt günlük hedefi gösterir.
 - **Sesli oku** kitabı cihazın kendi sesiyle okur, kurt okunan kelimeyi izler, sayfa kendi döner. Hız ayarı (1’er adım) sesin de hızıdır.
 - Her 5 sayfa bir **Kelime avı** bileti verir: okunan kelimelerin harfleriyle yılan oyunu.
 - Kitaplar ve ilerleme kullanılan tarayıcıda durur. Sayfa claude.ai içinde açılırsa okuma geçmişi ve kitapların yazısı kişinin kendi hesabındaki özel alana da kaydedilir (Ayarlar'dan kapatılır). Kopya korumalı (DRM) kitaplar açılmaz.
