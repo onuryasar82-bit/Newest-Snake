@@ -161,7 +161,7 @@ let S;try{S=oku0(localStorage.getItem(ANAHTAR))}catch{S=BOS()}
 let ikizT=0;const ikiz=()=>{clearTimeout(ikizT);ikizT=0;depo('durum','readwrite',t=>t.objectStore('durum').put({id:'S',S:JSON.stringify(S)})).catch(()=>{})};
 // Ayarların kendi tarihi var: hesapla birleşirken en son seçilen kazanır, boş açılan cihazın varsayılanı ezmez
 const ayarJ=o=>JSON.stringify([o.ayar,o.hedef]);let ayarSon='';
-const save=()=>{if(!yuklendi)return;S.z=Date.now();const aj=ayarJ(S),ad=aj!==ayarSon;if(ad){ayarSon=aj;S.ayarZ=S.z}try{localStorage.setItem(ANAHTAR,JSON.stringify(S))}catch{}ikizT||=setTimeout(ikiz,300);bulutYaz(ad?500:4000)};
+const save=(ms=4000)=>{if(!yuklendi)return;S.z=Date.now();const aj=ayarJ(S),ad=aj!==ayarSon;if(ad){ayarSon=aj;S.ayarZ=S.z}try{localStorage.setItem(ANAHTAR,JSON.stringify(S))}catch{}ikizT||=setTimeout(ikiz,300);bulutYaz(ad?500:ms)};
 let yuklendi=false;async function durumAc(){try{const o=await depo('durum','readonly',t=>t.objectStore('durum').get('S')),y=o&&oku0(o.S);if(y&&(y.z||0)>(S.z||0))S=y}catch{}ayarSon=ayarJ(S);yuklendi=true}
 addEventListener('pagehide',()=>{if(ikizT)ikiz()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&ikizT)ikiz()});
 const gunK=(n=0)=>{const d=new Date;d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -188,7 +188,7 @@ const birles=l=>{const o=[];for(const v of l.sort((x,y)=>x[0]-y[0])){const t=o.a
 function harman(a,b){const az=a.ayarZ||0,bz=b.ayarZ||0,y=az>bz||az===bz&&ayarJ(a)!==ayarJ(BOS())?a:b;return{...harman0(a,b),kitap:kitapHarman(a,b),ayar:{...y.ayar},hedef:y.hedef,ayarZ:Math.max(az,bz)}}
 // sZ silinme, eZ eklenme, adZ ad değiştirme zamanı: her birinde en son yapılan geçerli
 function kitapHarman(a,b){const o={...b.kitap};for(const i in a.kitap){const x=a.kitap[i],y=b.kitap[i];if(!y){o[i]=x;continue}const yeni=(x.t||0)!==(y.t||0)?(x.t||0)>(y.t||0):x.pos>=y.pos,z=yeni?x:y,A=(x.adZ||0)>=(y.adZ||0)?x:y;
-    o[i]={...y,...x,pos:z.pos,sec:z.sec,t:z.t,sn:Math.max(x.sn,y.sn),bitti:x.bitti||y.bitti,iv:birles([...x.iv,...y.iv]),yem:[...new Set([...x.yem,...y.yem])],sZ:Math.max(x.sZ||0,y.sZ||0),eZ:Math.max(x.eZ||0,y.eZ||0),...(A.adim?{adim:A.adim,adZ:A.adZ,ad:A.adim}:{})}}
+    o[i]={...y,...x,pos:z.pos,sec:z.sec,t:z.t,kw:z.kw,ks:z.ks,sn:Math.max(x.sn,y.sn),bitti:x.bitti||y.bitti,iv:birles([...x.iv,...y.iv]),yem:[...new Set([...x.yem,...y.yem])],sZ:Math.max(x.sZ||0,y.sZ||0),eZ:Math.max(x.eZ||0,y.eZ||0),...(A.adim?{adim:A.adim,adZ:A.adZ,ad:A.adim}:{})}}
   return o}
 const silindi=id=>{const q=S.kitap[id];return(q?.sZ||0)>(q?.eZ||0)},eklendi=id=>{const q=kayit(id);q.eZ=Math.max(Date.now(),(q.sZ||0)+1);save();bulutYaz(300)};
 async function cihazSil(id){if(OC?.id===id)OC.dur=true;await ocrSil(id);await depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').delete(id);t.objectStore('metin').delete(id)})}
@@ -525,7 +525,11 @@ async function diz0(p,w,sonda=false){p=Math.min(p,M.P.length-1);
 function sayfa(i,w=-1){O.i=i;$('akis').style.transform=`translateX(${-i*O.G}px)`;
   const q=kayit(K.id);q.sec=O.p;q.pos=Math.min(metinSon(M)-1,Math.max(w,O.w0+O.bas[i]));O.yerim=q.pos;if(O.oynadi)q.t=Date.now();save();
   $('okuad').textContent=`Sayfa ${Math.floor(q.pos/SAYFA)+1} / ${Math.ceil(K.w/SAYFA)}`;
-  O.acc=0;O.t0=document.hidden?0:performance.now();O.wi=O.bas[i];for(const s of $('akis').querySelectorAll('.y'))s.classList.remove('y');satirlar();kurtCiz()}
+  O.acc=0;O.t0=document.hidden?0:performance.now();O.wi=O.bas[i];for(const s of $('akis').querySelectorAll('.y'))s.classList.remove('y');
+  // Kurt bu sayfada durdurulduysa aynı kelimeden sürer; yürürken yeni sayfaya geçtiyse baştan başlar
+  const kw=(q.kw??-1)-O.w0;if(kw>O.bas[i]&&kw<O.bas[i+1]&&(!O.git||w>=0)){O.wi=kw;O.acc=(q.ks||0)*1000;for(let j=O.bas[i];j<kw;j++)O.sp[j].classList.add('y')}else if(O.git)q.kw=O.w0+O.bas[i];
+  satirlar();kurtCiz();tusYaz()}
+function kurtYaz(ms){if(O.mesgul||!K||!O.sp?.length)return;const i=Math.floor(O.wi);if(i<O.bas[O.i]||i>=O.bas[O.i+1])return;const q=kayit(K.id);q.kw=q.pos=O.yerim=O.w0+i;q.sec=O.p;q.ks=gecen();q.t=Date.now();save(ms)}
 const gecen=()=>(O.acc+(O.t0?performance.now()-O.t0:0))/1000;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(O.t0)O.acc+=performance.now()-O.t0;O.t0=0;kurtDur();if(av.ac)av.dur=true}else if(ekran==='oku'&&!$('kutu').open){O.t0=performance.now();navigator.wakeLock?.request('screen').catch(()=>{})}});
 
@@ -568,21 +572,21 @@ function seritCiz(){const cv=$('serit').firstChild,w=$('serit').clientWidth;if(!
 /* Satırların üstünde yürüyen kurt */
 function satirlar(){const R=$('sayfa').getBoundingClientRect();O.sat=[];O.yer=[];O.ort=0;for(let i=O.bas[O.i];i<O.bas[O.i+1];i++)O.ort+=O.sp[i].textContent.length+2;O.ort/=Math.max(1,O.bas[O.i+1]-O.bas[O.i]);
   for(let i=O.bas[O.i];i<O.bas[O.i+1];i++){const r=O.sp[i].getClientRects()[0],y=r.top-R.top+r.height/2,x=r.left-R.left;let l=O.sat.at(-1);if(!l||Math.abs(l.y-y)>r.height*.6)O.sat.push(l={y,a:x,b:x});l.b=Math.max(l.b,x+r.width);O.yer.push([O.sat.length-1,x,r.width])}}
-function kurtCiz(){const cv=$('kurt'),x=tuval(cv,$('sayfa').clientWidth,$('sayfa').clientHeight);if(!O.git||!O.yer?.length)return;
+function kurtCiz(){const cv=$('kurt'),x=tuval(cv,$('sayfa').clientWidth,$('sayfa').clientHeight);if(!O.yer?.length||!O.git&&!(O.wi>O.bas[O.i]))return;
   const i=Math.min(O.yer.length-1,Math.floor(O.wi)-O.bas[O.i]),[l,a,w]=O.yer[i],f=Math.min(1,O.wi-Math.floor(O.wi)),s=Math.round(Math.max(4,S.ayar.boy/3.6)),g=Math.max(1,s*.15),kare=(X,Y)=>x.fillRect(X,Y,s-g,s-g);
   let hx=Math.round((a+w*f)/s)*s,n=l;const boy=10+Math.min(14,Math.floor(gunV().k/SAYFA)),y0=O.sat[n].y;x.fillStyle=renk('--ink');x.globalAlpha=.24; // altındaki yazı okunsun
 
   let px=hx-2*s;for(let k=0;k<boy*2;k++){if(px<O.sat[n].a-s){if(!n)break;n--;px=O.sat[n].b}const Y=O.sat[n].y;kare(px,Y-s);kare(px,Y);px-=s}
   x.globalAlpha=.42;for(const[c,d]of KAFA)kare(hx-s+c*s,y0-1.5*s+d*s)}
 let kRaf=0,kT=0;
-function kurtDur(){O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
-function tusYaz(){$('sal').textContent=O.git?'Dur':'Kurdu sal';$('hizay').value=S.ayar.hiz;$('hizyaz').textContent=S.ayar.hiz}
-function kurtSal(){if(O.git)return kurtDur();try{ac??=new AudioContext;ac.resume()}catch{}O.git=true;tusYaz();kT=performance.now();kRaf=requestAnimationFrame(yuru)}
+function kurtDur(){if(O.git)kurtYaz(500);O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
+function tusYaz(){$('sal').textContent=O.git?'Dur':O.bas&&O.wi>O.bas[O.i]?'Devam et':'Kurdu sal';$('hizay').value=S.ayar.hiz;$('hizyaz').textContent=S.ayar.hiz}
+function kurtSal(){if(O.git)return kurtDur();try{ac??=new AudioContext;ac.resume()}catch{}O.git=O.oynadi=true;tusYaz();kT=O.ky=performance.now();kRaf=requestAnimationFrame(yuru)}
 async function yuru(t){if(!O.git)return;const dt=Math.min(100,t-kT)/1000;kT=t;
   if(!O.mesgul){const son=O.bas[O.i+1],i=Math.floor(O.wi);
     if(i>=son){await(O.bas[O.i]===son?bekle(1500):0);if(!O.git)return;await ileri();kT=performance.now()}
     else{const e=O.sp[i];O.wi+=dt*S.ayar.hiz/60*O.ort/(e.textContent.length+2);
-      for(let j=i;j<Math.min(son,Math.floor(O.wi));j++){O.sp[j].classList.add('y');const y=O.sp[j].nextElementSibling;if(y?.classList.contains('yem'))yemYe(y)}kurtCiz()}}
+      for(let j=i;j<Math.min(son,Math.floor(O.wi));j++){O.sp[j].classList.add('y');const y=O.sp[j].nextElementSibling;if(y?.classList.contains('yem'))yemYe(y)}kurtCiz();if(t-O.ky>2000){O.ky=t;kurtYaz(15000)}}}
   if(O.git)kRaf=requestAnimationFrame(yuru)}
 const bekle=n=>new Promise(r=>setTimeout(r,n));
 function hiz(d){S.ayar.hiz=Math.max(80,Math.min(500,S.ayar.hiz+d));save();tusYaz()}
