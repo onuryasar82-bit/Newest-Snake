@@ -49,7 +49,7 @@ button:disabled{opacity:.4;cursor:default}
 #oku .ust{flex-wrap:nowrap;height:68px;align-items:start}#oku .ust button{min-height:44px;padding:2px 12px}
 #okuad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;text-align:center}
 #serit{height:12px;position:relative}#serit canvas{display:block;width:100%;height:12px}
-#haber{position:absolute;inset:auto 0 0;height:36px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;white-space:nowrap;overflow:hidden;font-size:20px}
+#haber{position:absolute;left:16px;right:16px;height:28px;z-index:2;pointer-events:none;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;white-space:nowrap;overflow:hidden;font-size:20px}
 #sayfa{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer}
 #akis{height:100%;column-fill:auto;font-size:var(--boy,23px);line-height:1.5;font-synthesis:weight style;overflow-wrap:anywhere}
 #akis.piksel{font-family:Piksel,sans-serif;letter-spacing:.02em;line-height:1.35}
@@ -95,7 +95,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0 0 6px;font-weight:600}
 .adgir{display:block;width:100%;margin-top:6px;padding:10px;font:inherit;font-size:20px;background:none;color:inherit;border:3px solid var(--ink);border-radius:0;user-select:text;-webkit-user-select:text}
 textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border:3px solid var(--ink);border-radius:0;height:76px}
 #birak{position:fixed;inset:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:32px;z-index:9;pointer-events:none}
-@media(min-width:600px){#oku .ust{height:46px}#haber{inset:auto 62px 0 72px}#okubas{display:flex;flex-wrap:wrap;justify-content:center;column-gap:20px}#okubas>#okuad{flex:none}#okubas>#kyer{flex:0 0 100%}}
+@media(min-width:600px){#oku .ust{height:46px}#okubas{display:flex;flex-wrap:wrap;justify-content:center;column-gap:20px}#okubas>#okuad{flex:none}#okubas>#kyer{flex:0 0 100%}}
 @media(max-width:420px){h1{font-size:38px}#ev .ust{flex-wrap:nowrap;gap:8px}#ev .ust .sira{gap:6px;flex-wrap:nowrap}#ev .ust button{padding:4px 10px}}
 </style></head><body>
 
@@ -118,8 +118,9 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
 
 <main id="oku" hidden>
   <div class="ust"><button id="okucik" aria-label="Kitap sayfasına dön">Geri</button><span id="okubas"><span id="okuad">Sayfa</span><b id="okusay" aria-label="Toplam okunan kelime">0 kelime</b><span id="kyer" role="progressbar" aria-label="Kitapta neredesin" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><b>%0</b></span></span><button class="ayarAc" aria-label="Yazı ve ekran ayarları">Aa</button></div>
-  <div id="serit"><canvas></canvas><div id="haber" role="status" hidden></div></div>
+  <div id="serit"><canvas></canvas></div>
   <div id="sayfa"><div id="akis"></div><canvas id="kurt"></canvas></div>
+  <div id="haber" role="status" hidden></div>
   <div id="hizyer"><label for="hizay">Hız</label><button id="yavas" aria-label="Kurdu 1 yavaşlat">-</button><input type="range" id="hizay" aria-label="Kurt hızı" min="80" max="500" step="1"><button id="hizli" aria-label="Kurdu 1 hızlandır">+</button><output id="hizyaz" for="hizay"></output></div>
   <div id="tus"><button id="geri" aria-label="Önceki sayfa">&lt;</button><button id="sal">Kurdu sal</button><button id="sesli" aria-pressed="false">Sesli oku</button><button id="ileri" class="koyu" aria-label="Sonraki sayfa">&gt;</button></div>
 </main>
@@ -591,8 +592,10 @@ async function bitti(){kurtDur();
     kutu([el('h2','','Tahta doldu'),el('p','',`${K.ad} bitti. ${Math.ceil(K.w/SAYFA)} sayfayı ${Math.max(1,Math.round(q.sn/60))} dakikada okudun. +30 jeton.`)],[['Tahtayı gör',()=>kitapAc(K)]])}
   else kutu([el('h2','','Kitabın sonu'),el('p','',q.bitti?'Bu kitabı daha önce bitirmiştin.':`Tahtanın doluluğu %${Math.floor(y*100)}. Atladığın sayfaları okursan kitap bitmiş sayılır.`)],[['Tahtayı gör',()=>kitapAc(K)]])}
 
-const habQ=[];let habT=0;function haber(t){habQ.push(t);if(!habT)habG()}
-function habG(){const t=habQ.shift();$('haber').hidden=!t;habT=0;if(t){$('haber').textContent=t;habT=setTimeout(habG,1900)}}
+const habQ=[];let habT=0;function haber(t){if(/^Çok hızlı/.test(t)&&(habT||habQ.length))return;habQ.push(t);if(!habT)habG()}
+// Haber, son satırla hız ayarı arasındaki boşlukta durur; boşluk dar kalırsa kısa süre hız satırının yerine geçer
+function habYer(){const Z=$('sayfa'),H=Z.clientHeight,son=Math.max(0,...(O.sat||[]).map(l=>l.y+S.ayar.boy*.6),...(O.fig||[]).map(f=>f[1]+f[3]));dar=H-son<24,h=$('haber').style;h.top=(dar?$('hizyer').offsetTop:Z.offsetTop+H-26)+'px';h.height=dar?'44px':'28px'}
+function habG(){const t=habQ.shift();$('haber').hidden=!t;habT=0;if(t){$('haber').textContent=t;habYer();habT=setTimeout(habG,1900)}}
 function seritCiz(){const cv=$('serit').firstChild,w=$('serit').clientWidth;if(!w)return;const s=12,c=Math.floor(w/s),x=tuval(cv,w,12),f=Math.min(1,gunV().k/SAYFA/S.hedef),h=Math.min(c-1,Math.round(2+f*(c-3)));x.translate((w-c*s)/2,0);
   x.fillStyle=renk('--yem');const n=Math.min(S.hedef,c-3);for(let i=1;i<=n;i++){const p=Math.round(2+i/n*(c-3));if(p>h)nokta(x,s,p,0,YEM)}
   x.fillStyle=renk('--ink');for(let i=0;i<h;i++)nokta(x,s,i,0,[[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]]);nokta(x,s,h,0,KAFA)}
@@ -602,7 +605,7 @@ function satirlar(){const R=$('sayfa').getBoundingClientRect();O.sat=[];O.yer=[]
   for(let i=O.bas[O.i];i<O.bas[O.i+1];i++){const r=O.sp[i].getClientRects()[0],y=r.top-R.top+r.height/2,x=r.left-R.left;let l=O.sat.at(-1);if(!l||Math.abs(l.y-y)>r.height*.6)O.sat.push(l={y,a:x,b:x});l.b=Math.max(l.b,x+r.width);O.yer.push([O.sat.length-1,x,r.width])}
   // Önceki sayfadan bölünüp gelen kelimenin satırı ve sayfadaki resimler: solukluk örtüsü için
   const ic=r=>r.left>=R.left-1&&r.left<R.right-1,k=O.sp[O.bas[O.i]-1],kr=k&&[...k.getClientRects()].filter(ic).at(-1);O.kuy=kr?kr.top-R.top+kr.height/2:null;
-  O.fig=[...$('akis').querySelectorAll('figure')].map(f=>f.getBoundingClientRect()).filter(ic).map(r=>[r.left-R.left,r.top-R.top,r.width,r.height])}
+  O.fig=[...$('akis').querySelectorAll('figure')].map(f=>f.getBoundingClientRect()).filter(ic).map(r=>[r.left-R.left,r.top-R.top,r.width,r.height]);if(!$('haber').hidden)habYer()}
 // Kurdun gerisinde kalan her şeyi zemin rengiyle örterek soldurur. Kelimelere tek tek sınıf vermek iPhone'da sayfa başında geç yenileniyordu
 function soldur(x,l,a){const W=$('sayfa').clientWidth,L=O.sat[l],h=S.ayar.boy*1.4,orta=(p,q)=>(p+q)/2,ust=l?orta(O.sat[l-1].y,L.y):O.kuy!==null&&O.kuy<L.y-h*.4?orta(O.kuy,L.y):0,alt=O.sat[l+1]?orta(L.y,O.sat[l+1].y):L.y+h*.6;
   x.fillStyle=renk('--bg');x.globalAlpha=.55;x.fillRect(0,0,W,ust);x.fillRect(0,ust,a,alt-ust);x.globalAlpha=1;for(const f of O.fig)x.clearRect(...f)}
