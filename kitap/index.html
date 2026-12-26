@@ -153,7 +153,11 @@ const UNVAN=[[1,'Yumurta'],[3,'Solucan'],[6,'Kurtçuk'],[10,'Kitap kurdu'],[15,'
 const BOS=()=>({hedef:10,gun:{},xp:0,jeton:0,bilet:1,biletK:0,gecitK:0,dogru:0,rekor:0,rozet:[],kelime:[],own:[0,1,2],son:'',ayar:{tema:0,yazi:'piksel',boy:23,ses:true,sayfaSes:true,gecit:true,hiz:200},kitap:{}});
 function oku0(t){const b=BOS(),o=JSON.parse(t||'{}');if(!o||typeof o!=='object')return b;return{...b,...o,ayar:{...b.ayar,...o.ayar}}}
 let S;try{S=oku0(localStorage.getItem(ANAHTAR))}catch{S=BOS()}
-const save=()=>{try{localStorage.setItem(ANAHTAR,JSON.stringify(S))}catch{}};
+// İki yere yazılır: localStorage hemen, IndexedDB (kitapların yanı) ardından. Biri silinirse öteki geri getirir.
+let ikizT=0;const ikiz=()=>{clearTimeout(ikizT);ikizT=0;depo('durum','readwrite',t=>t.objectStore('durum').put({id:'S',S:JSON.stringify(S)})).catch(()=>{})};
+const save=()=>{if(!yuklendi)return;S.z=Date.now();try{localStorage.setItem(ANAHTAR,JSON.stringify(S))}catch{}ikizT||=setTimeout(ikiz,300)};
+let yuklendi=false;async function durumAc(){try{const o=await depo('durum','readonly',t=>t.objectStore('durum').get('S')),y=o&&oku0(o.S);if(y&&(y.z||0)>(S.z||0))S=y}catch{}yuklendi=true}
+addEventListener('pagehide',()=>{if(ikizT)ikiz()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&ikizT)ikiz()});
 const gunK=(n=0)=>{const d=new Date;d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const gunV=(n=0)=>S.gun[gunK(n)]||{k:0,s:0};
 const seri=()=>{let n=0,i=gunV().k>=SAYFA?0:1;while(gunV(i).k>=SAYFA){n++;i++}return n};
@@ -162,7 +166,7 @@ const toplam=()=>Object.values(S.gun).reduce((a,g)=>[a[0]+g.k,a[1]+g.s],[0,0]);
 const kayit=id=>S.kitap[id]??={pos:0,sec:0,iv:[],sn:0,bitti:false,yem:[]};
 const okunan=k=>k.iv.reduce((n,[a,b])=>n+b-a,0);
 
-let db;const dbAc=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open(ANAHTAR,2);r.onupgradeneeded=()=>{for(const a of['raf','metin','kaynak','satir'])if(!r.result.objectStoreNames.contains(a))r.result.createObjectStore(a,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error)});
+let db;const dbAc=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open(ANAHTAR,3);r.onupgradeneeded=()=>{for(const a of['raf','metin','kaynak','satir','durum'])if(!r.result.objectStoreNames.contains(a))r.result.createObjectStore(a,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error)});
 async function depo(ad,mod,f){const d=await dbAc();return new Promise((ok,no)=>{const t=d.transaction(ad,mod),r=f(t);t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})}
 
 /* --- Ses --- */
@@ -391,7 +395,7 @@ async function kapakCiz(el,k){el.replaceChildren();const yaz=()=>{const b=docume
 
 /* --- Ekranlar --- */
 let RAF=[],K=null,M=null,ekran='ev';
-function goster(e){ekran=e;for(const i of['ev','kitap','oku','av','karne'])$(i).hidden=i!==e;if(e!=='oku'&&e!=='av')scrollTo(0,0)}
+function goster(e){ekran=e;if(S.acik&&e!=='oku'){S.acik='';save()}for(const i of['ev','kitap','oku','av','karne'])$(i).hidden=i!==e;if(e!=='oku'&&e!=='av')scrollTo(0,0)}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.objectStore('raf').getAll())}catch{RAF=[];durum('Tarayıcı kitap saklamaya izin vermiyor. Gizli sekmedeysen normal sekmede aç.')}
   RAF.sort((a,b)=>(b.id===S.son)-(a.id===S.son)||b.t-a.t);
@@ -425,11 +429,13 @@ const O={p:0,i:0,n:1,bas:[],sp:[],t0:0,acc:0,mesgul:false,git:false,wi:0,sat:[]}
 const hece=t=>t.replace(/\p{L}{6,}/gu,k=>{const u=c=>'aeıioöuüâîûAEIİOÖUÜÂÎÛ'.includes(c);let o='',v=false;for(let i=0;i<k.length;i++){if(v&&i>1&&k.length-i>2&&(u(k[i])?u(k[i-1]):u(k[i+1])))o+='\u00ad';o+=k[i];if(u(k[i]))v=true}return o});
 const sesli=/[.!?…]["”’»)]*$/;
 const yemMi=(w,son)=>sesli.test(son)&&Math.imul(w+7,2654435761)>>>0<4294967296/9;
-async function okuAc(w){const k=K;try{if(M?.id!==k.id)M=await depo('metin','readonly',t=>t.objectStore('metin').get(k.id))}catch{M=null}
+const metinSon=m=>{const b=m.B.at(-1);return b.w+b.n};
+async function okuAc(w){const k=K;try{if(M?.id!==k.id||metinSon(M)!==k.w)M=await depo('metin','readonly',t=>t.objectStore('metin').get(k.id))}catch{M=null}
   if(!M){goster('ev');return durum('Kitabın metni bulunamadı. Dosyayı yeniden ekle.')}
   const q=kayit(k.id);S.son=k.id;goster('oku');kurtDur();
-  let p=q.sec;if(w!==undefined){p=M.P.findIndex(([a,b])=>M.B[b-1].w+M.B[b-1].n>w);if(p<0)p=0}else w=q.pos;
-  p=Math.min(p,M.P.length-1);await diz(p,w);seritCiz();try{kilit=await navigator.wakeLock?.request('screen')}catch{}}
+  // Yer kelime olarak saklanır; bölüm her açılışta ondan bulunur (tarama sürerken bölümler değişebilir)
+  const son=i=>{const b=M.B[M.P[i][1]-1];return b.w+b.n},bas=i=>M.B[M.P[i][0]].w,sec=w===undefined?q.sec:-1;w=Math.min(w??q.pos,metinSon(M)-1);
+  let p=M.P[sec]&&bas(sec)<=w&&son(sec)>=w?sec:M.P.findIndex((_,i)=>son(i)>w);if(p<0)p=M.P.length-1;S.acik=k.id;await diz(p,w);seritCiz();try{kilit=await navigator.wakeLock?.request('screen')}catch{}}
 let kilit=null;
 async function diz(p,w,sonda=false){
   O.mesgul=true;const A=$('akis'),[b0,b1]=M.P[p],D=document.createDocumentFragment(),q=kayit(K.id),yenen=new Set(q.yem),sakli=new Set(S.kelime.filter(x=>x.b===K.id).map(x=>x.w));
@@ -452,7 +458,7 @@ async function diz(p,w,sonda=false){
   let i=0;if(sonda)i=O.n-1;else while(i<O.n-1&&O.w0+O.bas[i+1]<=w)i++;
   O.mesgul=false;sayfa(i,sonda?-1:w)}
 function sayfa(i,w=-1){O.i=i;$('akis').style.transform=`translateX(${-i*O.G}px)`;
-  const q=kayit(K.id);q.sec=O.p;q.pos=Math.min(K.w-1,Math.max(w,O.w0+O.bas[i]));O.yerim=q.pos;save();
+  const q=kayit(K.id);q.sec=O.p;q.pos=Math.min(metinSon(M)-1,Math.max(w,O.w0+O.bas[i]));O.yerim=q.pos;save();
   $('okuad').textContent=`Sayfa ${Math.floor(q.pos/SAYFA)+1} / ${Math.ceil(K.w/SAYFA)}`;
   O.acc=0;O.t0=document.hidden?0:performance.now();O.wi=O.bas[i];for(const s of $('akis').querySelectorAll('.y'))s.classList.remove('y');satirlar();kurtCiz()}
 const gecen=()=>(O.acc+(O.t0?performance.now()-O.t0:0))/1000;
@@ -609,7 +615,7 @@ $('ses').onclick=()=>{S.ayar.ses=!S.ayar.ses;save();ayarYaz();bip(880)};$('sayfa
 $('ayarKapat').onclick=()=>$('ayar').close();$('ayar').addEventListener('close',yenile);
 $('yedekAl').onclick=async()=>{$('yedek').value=JSON.stringify(S);$('yedek').select();try{await navigator.clipboard.writeText($('yedek').value);$('yedekDurum').textContent='Kopyalandı. Notlarına yapıştırıp sakla.'}catch{$('yedekDurum').textContent='Kod yukarıda, seçip kopyala.'}};
 $('yedekVer').onclick=()=>{try{const t=$('yedek').value,o=JSON.parse(t);if(!o.kitap||!o.gun||!o.ayar||!Array.isArray(o.kelime))throw 0;S=oku0(t);save();tema();ayarYaz();$('yedekDurum').textContent='Yüklendi.'}catch{$('yedekDurum').textContent='Bu kod okunamadı. Eksik kopyalanmış olabilir.'}};
-async function yenile(){if(ekran==='oku'&&M&&!O.mesgul){await diz(O.p,O.yerim);seritCiz()}else if(ekran==='ev')ev();else if(ekran==='kitap')haritaCiz();else if(ekran==='av')avCiz()}
+async function yenile(){if(ekran==='oku'&&O.mesgul)return void setTimeout(yenile,150);if(ekran==='oku'&&M){await diz(O.p,O.yerim);seritCiz()}else if(ekran==='ev')ev();else if(ekran==='kitap')haritaCiz();else if(ekran==='av')avCiz()}
 let enSon='',rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const y=innerWidth+'x'+innerHeight;if(y!==enSon){enSon=y;if(!$('ayar').open)yenile()}},200)});enSon=innerWidth+'x'+innerHeight;
 
 /* --- Yükleme --- */
@@ -633,9 +639,9 @@ addEventListener('keydown',e=>{if($('kutu').open||$('ayar').open||e.ctrlKey||e.m
   else if(k==='Escape'&&ekran!=='ev')ev()});
 
 /* --- Açılış --- */
-if(S.hizS!==3){S.hizS=3;S.ayar.hiz=200;save()} // hız sürgüsü geldi, herkes orta hızdan başlar
 tema();
-(async()=>{if(!S.basla){try{const k=ornek();await koy(k);S.basla=true;S.son=k.raf.id;save()}catch{}}await ev();ocrSira();document.fonts.ready.then(()=>ekran==='ev'&&gunAnim())})();
+(async()=>{await durumAc();tema();if(S.hizS!==3){S.hizS=3;S.ayar.hiz=200;save()}
+  if(!S.basla){try{const k=ornek();await koy(k);S.basla=true;S.son=k.raf.id;save()}catch{}}const acik=S.acik;await ev();ocrSira();const a=acik&&RAF.find(k=>k.id===acik);if(a){K=a;okuAc()}document.fonts.ready.then(()=>ekran==='ev'&&gunAnim())})();
 if('serviceWorker' in navigator&&/\/kitap\/(index\.html)?$/.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
