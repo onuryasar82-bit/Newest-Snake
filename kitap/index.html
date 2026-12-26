@@ -79,6 +79,7 @@ button:disabled{opacity:.4;cursor:default}
 #hafta i{width:100%;max-width:64px;background:repeating-linear-gradient(0deg,var(--ink) 0 9px,#0000 9px 11px);min-height:2px}
 #rozet{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}#rozet div{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;line-height:1.15}
 #rozet canvas{width:40px;height:40px}#rozet .yok{opacity:.5}
+#okubas{text-align:center;line-height:1.15}#okubas>*{display:block}#okusay{font-variant-numeric:tabular-nums;white-space:nowrap}
 #sayilar>div:first-child{grid-column:1/-1}
 #gecmis{display:grid;gap:16px}#gecmis div{display:grid;grid-template-columns:1fr auto;gap:4px 12px}#gecmis .cubuk,#gecmis p{grid-column:1/3}
 #kelimeler{display:grid;gap:10px}#kelimeler div{border-top:2px solid var(--soft);padding-top:8px;display:grid;grid-template-columns:1fr auto;gap:4px 10px}#kelimeler button{min-height:44px}
@@ -112,7 +113,7 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
 </main>
 
 <main id="oku" hidden>
-  <div class="ust"><button id="okucik" aria-label="Kitap sayfasına dön">Geri</button><span id="okuad"></span><button class="ayarAc" aria-label="Yazı ve ekran ayarları">Aa</button></div>
+  <div class="ust"><button id="okucik" aria-label="Kitap sayfasına dön">Geri</button><span id="okubas"><span id="okuad"></span><b id="okusay" aria-label="Toplam okunan kelime"></b></span><button class="ayarAc" aria-label="Yazı ve ekran ayarları">Aa</button></div>
   <div id="serit"><canvas></canvas><div id="haber" role="status" hidden></div></div>
   <div id="sayfa"><div id="akis"></div><canvas id="kurt"></canvas></div>
   <label id="hizyer"><span>Kurt hızı</span><input type="range" id="hizay" min="80" max="500" step="10"><output id="hizyaz" for="hizay"></output></label>
@@ -531,9 +532,12 @@ function sayfa(i,w=-1){O.i=i;$('akis').style.transform=`translateX(${-i*O.G}px)`
   O.acc=0;O.t0=document.hidden?0:performance.now();O.wi=O.bas[i];for(const s of $('akis').querySelectorAll('.y'))s.classList.remove('y');
   // Kurt bu sayfada durdurulduysa aynı kelimeden sürer; yürürken yeni sayfaya geçtiyse baştan başlar
   const kw=(q.kw??-1)-O.w0;if(kw>O.bas[i]&&kw<O.bas[i+1]&&(!O.git||w>=0)){O.wi=kw;O.acc=(q.ks||0)*1000;for(let j=O.bas[i];j<kw;j++)O.sp[j].classList.add('y')}else if(O.git)q.kw=O.w0+O.bas[i];
-  if(O.git||O.wi>O.bas[i])kuyruk();satirlar();kurtCiz();tusYaz()}
+  if(O.git||O.wi>O.bas[i])kuyruk();satirlar();kurtCiz();tusYaz();sayac()}
 // Önceki sayfada başlayıp bu sayfaya bölünen kelimenin devamı da yenmiş görünsün
 function kuyruk(){const s=O.sp?.[O.bas[O.i]-1];if(!s)return;const r=[...s.getClientRects()].at(-1);if(r&&Math.floor((r.left-$('akis').getBoundingClientRect().left+1)/O.G)===O.i)s.classList.add('y')}
+// Bugüne kadarki toplam + kurdun bu sayfada yediği, daha önce sayılmamış kelimeler
+function sayac(){const a=O.w0+O.bas[O.i],b=O.w0+Math.min(O.bas[O.i+1],Math.floor(O.wi)),q=kayit(K.id);let n=Math.max(0,b-a);if(n)for(const[x,y]of q.iv)n-=Math.max(0,Math.min(b,y)-Math.max(a,x));
+  for(const g in S.gun)n+=S.gun[g].k;const t=n.toLocaleString('tr')+' kelime';if($('okusay').textContent!==t)$('okusay').textContent=t}
 function kurtYaz(ms){if(O.mesgul||!K||!O.sp?.length)return;const i=Math.floor(O.wi);if(i<O.bas[O.i]||i>=O.bas[O.i+1])return;const q=kayit(K.id);q.kw=q.pos=O.yerim=O.w0+i;q.sec=O.p;q.ks=gecen();q.t=Date.now();save(ms)}
 const gecen=()=>(O.acc+(O.t0?performance.now()-O.t0:0))/1000;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(O.t0)O.acc+=performance.now()-O.t0;O.t0=0;kurtDur();if(av.ac)av.dur=true}else if(ekran==='oku'&&!$('kutu').open){O.t0=performance.now();navigator.wakeLock?.request('screen').catch(()=>{})}});
@@ -553,7 +557,7 @@ function ye(){ // sayfadan ileri çıkarken: okunduysa say
   while(S.biletK>=5*SAYFA){S.biletK-=5*SAYFA;S.bilet++;H.push('Kelime avı bileti kazandın')}
   if(seviye()>sv)H.push(unvan()!==un?`Yeni unvan: ${unvan()}`:`Seviye ${seviye()}`);
   H.push(...rozetler());if(new Date().getHours()<5)S.gece=true;
-  save();if(H.length){H.forEach(haber);ezgi(784,988,1175)}seritCiz()}
+  save();if(H.length){H.forEach(haber);ezgi(784,988,1175)}seritCiz();sayac()}
 async function ileri(){if(O.mesgul)return;O.oynadi=true;ye();const son=O.i>=O.n-1;
   if(son&&O.p>=M.P.length-1)return bitti();
   sayfaSes();
@@ -587,11 +591,11 @@ let kRaf=0,kT=0;
 function kurtDur(){if(O.git)kurtYaz(500);O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
 function tusYaz(){$('sal').textContent=O.git?'Dur':O.bas&&O.wi>O.bas[O.i]?'Devam et':'Kurdu sal';$('hizay').value=S.ayar.hiz;$('hizyaz').textContent=S.ayar.hiz}
 function kurtSal(){if(O.git)return kurtDur();try{ac??=new AudioContext;ac.resume()}catch{}O.git=O.oynadi=true;if(!O.mesgul)kuyruk();tusYaz();kT=O.ky=performance.now();kRaf=requestAnimationFrame(yuru)}
-async function yuru(t){if(!O.git)return;const dt=Math.min(100,t-kT)/1000;kT=t;
+async function yuru(t){if(!O.git)return;const dt=Math.max(0,Math.min(100,t-kT))/1000;kT=t;
   if(!O.mesgul){const son=O.bas[O.i+1],i=Math.floor(O.wi);
     if(i>=son){await(O.bas[O.i]===son?bekle(1500):0);if(!O.git)return;await ileri();kT=performance.now()}
     else{const e=O.sp[i];O.wi+=dt*S.ayar.hiz/60*O.ort/(e.textContent.length+2);
-      for(let j=i;j<Math.min(son,Math.floor(O.wi));j++){O.sp[j].classList.add('y');const y=O.sp[j].nextElementSibling;if(y?.classList.contains('yem'))yemYe(y)}kurtCiz();if(t-O.ky>2000){O.ky=t;kurtYaz(15000)}}}
+      for(let j=i;j<Math.min(son,Math.floor(O.wi));j++){O.sp[j].classList.add('y');const y=O.sp[j].nextElementSibling;if(y?.classList.contains('yem'))yemYe(y)}kurtCiz();if(Math.floor(O.wi)!==i)sayac();if(t-O.ky>2000){O.ky=t;kurtYaz(15000)}}}
   if(O.git)kRaf=requestAnimationFrame(yuru)}
 const bekle=n=>new Promise(r=>setTimeout(r,n));
 function hiz(d){S.ayar.hiz=Math.max(80,Math.min(500,S.ayar.hiz+d));save();tusYaz()}
