@@ -158,8 +158,10 @@ function oku0(t){const b=BOS(),o=JSON.parse(t||'{}');if(!o||typeof o!=='object')
 let S;try{S=oku0(localStorage.getItem(ANAHTAR))}catch{S=BOS()}
 // İki yere yazılır: localStorage hemen, IndexedDB (kitapların yanı) ardından. Biri silinirse öteki geri getirir.
 let ikizT=0;const ikiz=()=>{clearTimeout(ikizT);ikizT=0;depo('durum','readwrite',t=>t.objectStore('durum').put({id:'S',S:JSON.stringify(S)})).catch(()=>{})};
-const save=()=>{if(!yuklendi)return;S.z=Date.now();try{localStorage.setItem(ANAHTAR,JSON.stringify(S))}catch{}ikizT||=setTimeout(ikiz,300);bulutYaz()};
-let yuklendi=false;async function durumAc(){try{const o=await depo('durum','readonly',t=>t.objectStore('durum').get('S')),y=o&&oku0(o.S);if(y&&(y.z||0)>(S.z||0))S=y}catch{}yuklendi=true}
+// Ayarların kendi tarihi var: hesapla birleşirken en son seçilen kazanır, boş açılan cihazın varsayılanı ezmez
+const ayarJ=o=>JSON.stringify([o.ayar,o.hedef]);let ayarSon='';
+const save=()=>{if(!yuklendi)return;S.z=Date.now();const aj=ayarJ(S),ad=aj!==ayarSon;if(ad){ayarSon=aj;S.ayarZ=S.z}try{localStorage.setItem(ANAHTAR,JSON.stringify(S))}catch{}ikizT||=setTimeout(ikiz,300);bulutYaz(ad?500:4000)};
+let yuklendi=false;async function durumAc(){try{const o=await depo('durum','readonly',t=>t.objectStore('durum').get('S')),y=o&&oku0(o.S);if(y&&(y.z||0)>(S.z||0))S=y}catch{}ayarSon=ayarJ(S);yuklendi=true}
 addEventListener('pagehide',()=>{if(ikizT)ikiz()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&ikizT)ikiz()});
 const gunK=(n=0)=>{const d=new Date;d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const gunV=(n=0)=>S.gun[gunK(n)]||{k:0,s:0};
@@ -182,7 +184,8 @@ const bHata=e=>bDurum(e?.code==='quota_exceeded'?'Hesap hafızası dolu. Bitirdi
 const bosMu=o=>!Object.keys(o.gun).length&&!Object.values(o.kitap).some(k=>k.iv.length||k.pos);
 const birles=l=>{const o=[];for(const v of l.sort((x,y)=>x[0]-y[0])){const t=o.at(-1);if(t&&v[0]<=t[1])t[1]=Math.max(t[1],v[1]);else o.push([...v])}return o};
 // İki kaydı kayıpsız birleştir: a bu cihaz, b hesap
-function harman(a,b){if(bosMu(b))return a;if(bosMu(a))return{...b,basla:true};const A=a.xp>=b.xp?a:b,o={...b,...a};
+function harman(a,b){const az=a.ayarZ||0,bz=b.ayarZ||0,y=az>bz||az===bz&&ayarJ(a)!==ayarJ(BOS())?a:b;return{...harman0(a,b),ayar:{...y.ayar},hedef:y.hedef,ayarZ:Math.max(az,bz)}}
+function harman0(a,b){if(bosMu(a))return{...b,basla:true};const A=a.xp>=b.xp?a:b,o={...b,...a};
   for(const k of['xp','jeton','bilet','biletK','gecitK'])o[k]=A[k];for(const k of['dogru','rekor','yemS','avS'])o[k]=Math.max(a[k]||0,b[k]||0);o.gece=a.gece||b.gece;
   o.own=[...new Set([...a.own,...b.own])];o.rozet=[...new Set([...a.rozet,...b.rozet])];o.kelSil=[...new Set([...a.kelSil||[],...b.kelSil||[]])];
   const kk=new Map;for(const x of[...a.kelime,...b.kelime])kk.set(x.b+':'+x.w,x);o.kelime=[...kk].filter(([k])=>!o.kelSil.includes(k)).map(x=>x[1]);
@@ -190,11 +193,11 @@ function harman(a,b){if(bosMu(b))return a;if(bosMu(a))return{...b,basla:true};co
   o.kitap={...b.kitap};for(const i in a.kitap){const x=a.kitap[i],y=b.kitap[i];if(!y){o.kitap[i]=x;continue}const yeni=(x.t||0)!==(y.t||0)?(x.t||0)>(y.t||0):x.pos>=y.pos,z=yeni?x:y;
     o.kitap[i]={...y,...x,pos:z.pos,sec:z.sec,t:z.t,sn:Math.max(x.sn,y.sn),bitti:x.bitti||y.bitti,iv:birles([...x.iv,...y.iv]),yem:[...new Set([...x.yem,...y.yem])]}}
   return o}
-function bulutYaz(hemen){if(!BU.kok||S.ayar.hesap===false)return;clearTimeout(BU.t);BU.t=setTimeout(bulutIt,hemen?0:4000)}
+function bulutYaz(ms=4000){if(!BU.kok||S.ayar.hesap===false)return;const v=Date.now()+ms;if(BU.t&&BU.v>Date.now()&&BU.v<v)return;clearTimeout(BU.t);BU.v=v;BU.t=setTimeout(bulutIt,ms)}
 async function bulutIt(){if(BU.mesgul)return void(BU.tekrar=true);const j=JSON.stringify({...S,z:0,acik:''});if(j===BU.son)return;BU.mesgul=true;
   try{await BU.db.doc(BU.kok+'/durum').set({v:1,g:b64(await sik(S)),z:Date.now()});BU.son=j;bDurum('Hesabında da saklanıyor. Son kayıt '+new Date().toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'})+'.')}catch(e){bHata(e);BU.t=setTimeout(bulutIt,60000)}
   BU.mesgul=false;if(BU.tekrar){BU.tekrar=false;bulutYaz()}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)bulutYaz(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bulutYaz(0)});
 const bRaf=()=>BU.db.collection(BU.kok+'/raf/kitaplar'),bPar=()=>BU.db.collection(BU.kok+'/metin/parcalar');
 // Kitabın yazısı sıkıştırılıp parçalar hâlinde gider; içindeki resimler gitmez, kapak küçültülür
 async function kitapIt(id){if(!BU.kok||S.ayar.hesap===false)return;const k=await depo('raf','readonly',t=>t.objectStore('raf').get(id)),m=await depo('metin','readonly',t=>t.objectStore('metin').get(id));if(!k||!m||k.ocr&&k.ocr.d<k.ocr.n)return;
@@ -207,9 +210,9 @@ async function kitapUnut(id){if(!BU.kok)return;try{const s=await bRaf().doc(id).
 async function hesapAc(){try{if(!window.claude?.use||S.ayar.hesap===false)return;
     const[db,us]=await Promise.all([claude.use('db'),claude.use('user')]),id=await us?.id?.();if(!db||!id)return;
     BU.db=db;const kok='data/users/'+id;let d=await db.doc(kok+'/durum').get();if(!d.exists&&d.metadata?.fromCache)throw Error('yanıt yok');
-    if(d.exists){const b=oku0(JSON.stringify(await ac_(b64coz(d.data().g)))),bos=bosMu(S),once=S.son&&JSON.stringify([kayit(S.son).pos,kayit(S.son).t]);S=harman(S,b);if(bos)tema();
+    if(d.exists){const b=oku0(JSON.stringify(await ac_(b64coz(d.data().g)))),bos=bosMu(S),once=S.son&&JSON.stringify([kayit(S.son).pos,kayit(S.son).t]);const aj=ayarJ(S);S=harman(S,b);ayarSon=ayarJ(S);if(aj!==ayarSon){tema();if($('ayar').open)ayarYaz();else if(ekran==='oku')yenile()}
       BU.kok=kok;save();if(bos&&ekran==='ev')BU.git=b.acik;else if(ekran==='oku'&&!O.oynadi&&K&&once!==JSON.stringify([kayit(K.id).pos,kayit(K.id).t]))okuAc()}
-    BU.kok=kok;bulutYaz(true);
+    BU.kok=kok;bulutYaz(0);
     const L=(await db.collection(kok+'/raf/kitaplar').get()).docs,var_=new Map(L.map(x=>[x.id,x.data()])),yer=await depo('raf','readonly',t=>t.objectStore('raf').getAll()),bu=new Set(yer.map(k=>k.id));let degis=false;
     for(const k of yer){const v=var_.get(k.id);if(!v||v.sil&&k.t>v.t)await kitapIt(k.id);else if(v.sil&&K?.id!==k.id){await depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').delete(k.id);t.objectStore('metin').delete(k.id)});degis=true}}
     for(const[i,v]of var_)if(!v.sil&&!bu.has(i)){if(ekran==='ev')durum(`${v.ad} hesabından geri getiriliyor...`);try{await kitapCek(i,v);degis=true}catch{}}
@@ -693,7 +696,7 @@ addEventListener('keydown',e=>{if($('kutu').open||$('ayar').open||e.ctrlKey||e.m
 
 /* --- Açılış --- */
 tema();
-(async()=>{await durumAc();tema();if(S.hizS!==3){S.hizS=3;S.ayar.hiz=200;save()}
+(async()=>{await durumAc();tema();if(S.hizS!==3){S.hizS=3;S.ayar.hiz=200;ayarSon=ayarJ(S);save()}
   if(!S.basla){try{const k=ornek();await koy(k);S.basla=true;S.son=k.raf.id;save()}catch{}}const acik=S.acik;await ev();ocrSira();hesapAc();const a=acik&&RAF.find(k=>k.id===acik);if(a){K=a;okuAc()}document.fonts.ready.then(()=>ekran==='ev'&&gunAnim())})();
 if('serviceWorker' in navigator&&/\/kitap\/(index\.html)?$/.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
