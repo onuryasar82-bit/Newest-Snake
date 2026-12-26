@@ -123,7 +123,7 @@ function walls(m){const key=m+'-'+R+'-'+C;if(wc[key])return wc[key];const s=new 
  return wc[key]=s}
 const inRock=(k,x,y)=>k.c.some(p=>p[0]===x&&p[1]===y);
 const wall=(x,y)=>g.maze>0&&walls(g.maze).has(y*C+x)||!!g.rocks?.some(k=>k.w<=0&&inRock(k,x,y));
-const free=(x,y)=>!wall(x,y)&&!onBoss(x,y)&&!onKir(x,y)&&!g.feast?.some(p=>p[0]===x&&p[1]===y)&&!g.rocks?.some(k=>inRock(k,x,y))&&!g.s.some(p=>p[0]===x&&p[1]===y)&&!onBug(x,y)&&!onSp(x,y)&&!onPo(x,y)&&!onCar(x,y)&&!(g.mouse&&g.mouse.x===x&&g.mouse.y===y)&&!g.gates?.some(p=>p[0]===x&&p[1]===y)&&!(g.food&&g.food[0]===x&&g.food[1]===y);
+const free=(x,y)=>!wall(x,y)&&!onBoss(x,y)&&!onKir(x,y)&&!g.feast?.some(p=>p[0]===x&&p[1]===y)&&!g.rocks?.some(k=>inRock(k,x,y))&&!g.s.some(p=>p[0]===x&&p[1]===y)&&!onBug(x,y)&&!onSp(x,y)&&!onPo(x,y)&&!onCar(x,y)&&!(g.mouse&&g.mouse.x===x&&g.mouse.y===y)&&!g.gates?.some(p=>p[0]===x&&p[1]===y)&&!(g.food&&g.food[0]===x&&g.food[1]===y)&&!g.fs?.some(p=>p[0]===x&&p[1]===y);
 /* Araba iki kare: ön (x) ve arkası. Yılana kendisi çarpmaz, durup bekler */
 const carC=c=>[[c.x,c.y],[(c.x-c.d+C)%C,c.y]],onCar=(x,y)=>!!g.cars?.some(c=>carC(c).some(p=>p[0]===x&&p[1]===y));
 const onPo=(x,y)=>!!g.po&&(x===g.po[0]||x===g.po[0]+1)&&(y===g.po[1]||y===g.po[1]+1);
@@ -132,6 +132,10 @@ const onBug=(x,y)=>g.bug&&y===g.bug.y&&(x===g.bug.x||x===g.bug.x+1);
 
 /* Yem yerleri tohumdan gelir: aynı tohumla oynayan herkes aynı yemleri görür */
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function fill(){for(let i=g.fs.length;i<COK-1;i++){const p=pick(false,2e7+i*7717);if(!p)break;g.fs.push(p)}}
+/* Yılan ya da yavru öteki yemlerden birine geldiyse o yemi sıradaki yem yap */
+function swap(x,y){const i=g.fs?g.fs.findIndex(p=>p[0]===x&&p[1]===y):-1;if(i>=0)[g.food,g.fs[i]]=[g.fs[i],g.food]}
+const refood=()=>{g.food=null;g.food=pick()||g.fs?.pop()||null};
 function pick(two,salt=two?1e6:0,test=null){const rnd=rng(g.seed+g.eaten*7919+salt|0),ok=test||((x,y)=>free(x,y)&&(!two||x<C-1&&free(x+1,y)));
  for(let i=0;i<300;i++){const x=rnd()*C|0,y=rnd()*R|0;if(ok(x,y))return[x,y]}
  const a=[];for(let y=0;y<R;y++)for(let x=0;x<C;x++)if(ok(x,y))a.push([x,y]);return a[rnd()*a.length|0]}
@@ -144,9 +148,11 @@ const dayName=k=>{const d=new Date(k*864e5);return String(d.getUTCDate()).padSta
 const played=()=>set.day?.k===today();
 function daily(){const k=today();set.st.gun=set.day?.k===k-1?set.st.gun+1:1;set.day={k,score:0};start({level:4,R:18,C:broad(),bonus:true,maze:k%4,seed:(Math.imul(k,2654435761)>>>0)%2e9,score:null,daily:k});award()}
 const dareText=()=>mode==='tasi'||mode==='wait'&&!wait&&!SOLO?moveLink():mode==='wait'?`Hadi yılan oynayalım! Linki aç, eşleşince oyun kendiliğinden başlar: ${URL0}#${SOLO&&oda?'oda-'+oda:'duello'}`:mode==='daily'||g.daily?`Yılan günün oyunu ${dayName(set.day.k)}: ${set.day.score} puan. Bugün herkese aynı yemler, tek hak! ${URL0}#gun`:`Yılan oyununda tek canla ${g.first??g.score} puan yaptım. Aynı yemlerle beni geçebilir misin? ${URL0}#m${g.level}-${R}${C>16?'x'+C:''}-${(+g.bonus+2*(g.maze||0)+(g.spOn?8:0)+(g.obOn?16:0)+(g.spOn&&g.pool?32:0)+(g.ev?64:0)+(g.pkOn?128:0)+(g.km?256:0)+(g.jr?512:0)+(g.z2?1024:0)+(g.spOn&&g.pool?.includes(22)?2048:0)+(g.yo?4096:0)).toString(16)}-${g.seed.toString(36)}-${g.first??g.score}`;
-function start(c=null){if(c?.R){ch=c;rows(c.R,c.C||16);size()}else{ch=null;fit()}ch=c;g={seed:c?.seed??(Math.random()*2e9|0),bonus:c?.bonus??set.bonus,target:c?.score??null,maze:c?.maze??set.maze,kind:c?.kind||'',spOn:c?!!c.sp:set.sp,pool:c?c.pool||null:ALL,noM:!!c?.noM,ev:c?c.ev||0:set.ob?3:0,kir:null,dark:0,pkOn:c?!!c.pkOn:set.gs,pk:[],offer:null,km:c?!!c.km:true,kmE:-1,kmc:0,ss:0,jr:c?!!c.jr:set.bol,z2:!c||!!c.z2,yo:!c||!!c.yv,yv:null,yn:0,cars:null,mud:null,n:0,z:0,ze:0,po:null,sl:null,ht:0,fire:0,fire0:1,mt:null,raid:null,rd:false,bn:null,b:null,me:0,rep:!!c?.rep,jet:0,sh:false,feast:null,ft:0,obOn:c?!!c.ob:set.ob,rocks:[],sp:null,fx:null,mouse:null,wrap:!!c?.wrap,gates:null,limit:c?.limit??null,goal:c?.goal||0,task:c?.task||null,cnt:{B:4,R:0,C:0,F:0,O:0,K:0},no:c?.no??0,log:!c||c.kind==='race'?'':null,gh:c?.log?{s:[[6,6],[5,6],[4,6],[3,6]],i:0,log:c.log}:null,daily:c?.daily||0,lives:c?c.lives||0:3,first:null,grow:0,run:0,badge:false,passed:false,msg:"",s:[[6,6],[5,6],[4,6],[3,6]],d:'right',score:0,eaten:0,m:0,t:0,t0:1,note:0,bug:null,food:null,level:c?.level??set.level,grace:false,rec:false};if(c?.gate)gates();if(c?.boss>=0)newBoss(c.boss);g.food=pick();q=[];acc=0;mode='play';fxp=[];pops=[];set.st.oyun++;tick('oyun');save();$('say').textContent=''}
+function start(c=null){if(c?.R){ch=c;rows(c.R,c.C||16);size()}else{ch=null;fit()}ch=c;g={seed:c?.seed??(Math.random()*2e9|0),bonus:c?.bonus??set.bonus,target:c?.score??null,maze:c?.maze??set.maze,kind:c?.kind||'',spOn:c?!!c.sp:set.sp,pool:c?c.pool||null:ALL,noM:!!c?.noM,ev:c?c.ev||0:set.ob?3:0,kir:null,dark:0,pkOn:c?!!c.pkOn:set.gs,pk:[],offer:null,km:c?!!c.km:true,kmE:-1,kmc:0,ss:0,jr:c?!!c.jr:set.bol,z2:!c||!!c.z2,yo:!c||!!c.yv,yv:null,yn:0,cars:null,mud:null,n:0,z:0,ze:0,po:null,sl:null,ht:0,fire:0,fire0:1,mt:null,raid:null,rd:false,bn:null,b:null,me:0,rep:!!c?.rep,jet:0,sh:false,feast:null,ft:0,obOn:c?!!c.ob:set.ob,rocks:[],sp:null,fx:null,mouse:null,wrap:!!c?.wrap,gates:null,limit:c?.limit??null,goal:c?.goal||0,task:c?.task||null,cnt:{B:4,R:0,C:0,F:0,O:0,K:0},no:c?.no??0,log:!c||c.kind==='race'?'':null,gh:c?.log?{s:[[6,6],[5,6],[4,6],[3,6]],i:0,log:c.log}:null,daily:c?.daily||0,lives:c?c.lives||0:3,first:null,grow:0,run:0,badge:false,passed:false,msg:"",s:[[6,6],[5,6],[4,6],[3,6]],d:'right',score:0,eaten:0,m:0,t:0,t0:1,note:0,bug:null,food:null,level:c?.level??set.level,grace:false,rec:false};if(c?.gate)gates();if(c?.boss>=0)newBoss(c.boss);g.food=pick();if(simple()){g.fs=[];fill()}q=[];acc=0;mode='play';fxp=[];pops=[];set.st.oyun++;tick('oyun');save();$('say').textContent=''}
 /* Modlar */
-/* SIMPLE: yalnız yem. Her yem 1 puan, her 5 yemde bir kademe (%8) hız; başka hiçbir kural, süre ya da yazı yok */
+/* SIMPLE: yalnız yem, aynı anda 20 tane (g.food ve g.fs). Her yem 1 puan, yılanın yediği her 5 yemde bir küçük kademe (%3) hız.
+   20 yemde bir tek yavru çıkar, 10 yem toplayınca kaybolur. Başka kural, süre ya da yazı yok */
+const COK=20;
 const modeSimple=()=>start({kind:'simple',maze:0,bonus:false,lives:3}),simple=()=>g?.kind==='simple';
 const mode60=()=>start({kind:'t60',yv:true,km:true,limit:60000,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL}),modeWrap=()=>start({kind:'wrap',yv:true,pkOn:set.gs,km:true,wrap:true,lives:3,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL}),modeGate=()=>start({kind:'gate',yv:true,pkOn:set.gs,km:true,gate:true,maze:0,lives:3,sp:set.sp,ob:set.ob,ev:set.ob?3:0,pool:ALL});
 const opened=i=>i===0||set.adv[i-1]>0;
@@ -371,23 +377,23 @@ function gotMouse(){g.mouse=null;g.cnt&&g.cnt.F++;coin(1);g.score+=pt(g.level*(h
 /* Yavrular: boy 15 olunca kuyruktan üç yavru çıkar, 20 saniye yem, böcek, fare ve iyi özel yemleri toplar, sonra kaybolur.
    Kimseye çarpmazlar. Topladıkları yem büyük yılanı uzatır. Yenileri, öncekiler gittikten 12 yem sonra gelir */
 const YAV=2e4,YBOY=15,KOTU=[0,10,11,12,14,19];
-function birth(){const n=g.s.length;g.yv={t:YAV,n:0,a:[1,4,7].map(i=>({s:[g.s[n-i],g.s[n-i],g.s[n-i]]}))};g.note=14;g.msg='YAVRULAR';burst(...g.s[n-1],14);[1047,1319,1568,1319,1568,2093].forEach((f,i)=>beep(f,.05,i*.07));buzz([20,30,20,30,20])}
+function birth(){const n=g.s.length,tek=simple();g.yv={t:tek?1e9:YAV,left:tek?10:null,n:0,a:(tek?[1]:[1,4,7]).map(i=>({s:[g.s[n-i],g.s[n-i],g.s[n-i]]}))};g.note=14;g.msg='YAVRULAR';burst(...g.s[n-1],14);[1047,1319,1568,1319,1568,2093].forEach((f,i)=>beep(f,.05,i*.07));buzz([20,30,20,30,20])}
 function chase(b,tg){const k=(x,y)=>y*C+x,no=new Set(g.maze>0?walls(g.maze):[]),D4=Object.values(DIR);
  for(const c of g.rocks)if(c.w<=2)for(const p of c.c)no.add(k(...p));for(const p of g.s.slice(0,-1))no.add(k(...p));if(g.b)for(const p of g.b.s)no.add(k(...p));if(g.kir)no.add(k(g.kir.x,g.kir.y));
  const Q=[[...b.s[0],null]];no.add(k(...b.s[0]));for(let i=0;i<Q.length;i++){const[x,y,f]=Q[i];if(tg.has(k(x,y)))return{f,at:k(x,y)};
   for(const[a,d]of D4){let u=x+a,v=y+d;if(g.wrap){u=(u+C)%C;v=(v+R)%R}if(u<0||v<0||u>=C||v>=R||no.has(k(u,v)))continue;no.add(k(u,v));Q.push([u,v,f||[u,v]])}}return null}
-function babyEat(x,y){g.eaten++;set.st.yem++;tick('yem');if(g.eaten%5===0)coin(1);heat(8);g.score+=pt(g.level*Math.max(1,g.m));if(g.b)g.me++;if(!(has(4)&&g.eaten%2===0))g.grow++;
- g.food=null;g.food=pick();if(!g.food)return die();if(g.m)g.t=g.t0=Math.ceil((far(...g.food)*1.4+5)*(has(2)?.8:1)*(has(8)?.8:1));
+function babyEat(x,y){g.eaten++;set.st.yem++;tick('yem');if(g.eaten%5===0)coin(1);heat(8);g.yb=(g.yb||0)+1;g.score+=simple()?1:pt(g.level*Math.max(1,g.m));if(g.b)g.me++;if(!(has(4)&&g.eaten%2===0))g.grow++;
+ refood();if(!g.food)return die();if(g.m&&!simple())g.t=g.t0=Math.ceil((far(...g.food)*1.4+5)*(has(2)?.8:1)*(has(8)?.8:1));
  spawn();if(g.eaten%5===0){g.note=8;g.msg='HIZ '+Math.max(1,1+g.eaten/5-(g.jr?g.z:0))}burst(x,y,6);beep(1568,.03);beep(2093,.04,.04)}
-function babies(e0){const y=g.yv,k=(a,b)=>b*C+a;let got=false;if((y.t-=pace())<=0){for(const b of y.a)burst(...b.s[0],8);g.yv=null;g.yn=g.eaten+12;beep(1568,.05);beep(1047,.08,.07);return false}
+function babies(e0){const y=g.yv,k=(a,b)=>b*C+a;const cok=simple()||g.eaten===e0;let got=false;if((y.t-=pace())<=0||y.left===0){for(const b of y.a)burst(...b.s[0],8);g.yv=null;g.yn=g.eaten+(simple()?20:12);beep(1568,.05);beep(1047,.08,.07);return false}
  if(++y.n%3===0)return false;const used=new Set;
- for(const b of y.a){const tg=new Set;if(g.food&&g.eaten===e0)tg.add(k(...g.food));if(g.sp&&!KOTU.includes(g.sp.k))for(const i of[0,1])for(const j of[0,1])tg.add(k(g.sp.x+i,g.sp.y+j));if(g.bug)for(const i of[0,1])tg.add(k(g.bug.x+i,g.bug.y));if(g.mouse)tg.add(k(g.mouse.x,g.mouse.y));g.feast?.forEach(p=>tg.add(k(...p)));
+ for(const b of y.a){const tg=new Set;if(g.food&&cok)tg.add(k(...g.food));g.fs?.forEach(p=>tg.add(k(...p)));if(g.sp&&!KOTU.includes(g.sp.k))for(const i of[0,1])for(const j of[0,1])tg.add(k(g.sp.x+i,g.sp.y+j));if(g.bug)for(const i of[0,1])tg.add(k(g.bug.x+i,g.bug.y));if(g.mouse)tg.add(k(g.mouse.x,g.mouse.y));g.feast?.forEach(p=>tg.add(k(...p)));
   used.forEach(v=>tg.delete(v));let w=tg.size?chase(b,tg):null;if(w){used.add(w.at);w.f=w.f||[...b.s[0]]}else{w=chase(b,new Set([k(...g.s.at(-1))]));if(w&&Math.abs(b.s[0][0]-g.s.at(-1)[0])+Math.abs(b.s[0][1]-g.s.at(-1)[1])<4)w=null}
   if(!w?.f)continue;if(w.f+''!==b.s[0]+''){b.s.unshift(w.f);b.s.length=3}const[a,c]=w.f,s=g.score;
-  if(g.food&&g.eaten===e0&&a===g.food[0]&&c===g.food[1]){babyEat(a,c);got=true;if(mode!=='play')return true}
+  swap(a,c);if(g.food&&cok&&a===g.food[0]&&c===g.food[1]){babyEat(a,c);if(y.left)y.left--;got=true;if(mode!=='play')return true}
   else if(onSp(a,c)&&!KOTU.includes(g.sp.k)){takeSp();got=true}else if(onBug(a,c)){gotBug();got=true}else if(g.mouse&&g.mouse.x===a&&g.mouse.y===c){gotMouse();got=true}
   else{const i=g.feast?g.feast.findIndex(p=>p[0]===a&&p[1]===c):-1;if(i>=0){g.feast.splice(i,1);if(!g.feast.length)g.feast=null;g.score+=pt(g.level*3);got=true;beep(1318,.04)}}
-  if(g.score>s){pops.push({x:X(a),y:Y(c)-4,s:'+'+(g.score-s),t:600});pops=pops.slice(-3)}}
+  if(g.score>s&&!simple()){pops.push({x:X(a),y:Y(c)-4,s:'+'+(g.score-s),t:600});pops=pops.slice(-3)}}
  return got}
 function step(){
  const od=g.d,e0=g.eaten;let s0=g.score,close=g.km&&g.grace?6:0;g.n++;tune();
@@ -406,14 +412,14 @@ function step(){
  const len=g.s.length;
  g.grace=false;g.s.unshift([x,y]);let ate=0;if(onKir(x,y)&&cold()){g.kir=null;ate=1}
  if(g.note)g.note--;let got=false;if(close&&g.kmE!==g.eaten){g.kmE=g.eaten;g.kmc++;heat(8);g.score+=pt(g.level*close*(has(2)?3:1));got=true;g.note=6;g.msg='KIL PAYI';beep(1568,.03);beep(2093,.05,.03);buzz(15)}if(ate){g.score+=pt(g.level*12);got=true;coin(2);g.note=8;g.msg='YAKALADIN';beep(1318,.05);beep(1760,.1,.06)}
- if(x===g.food[0]&&y===g.food[1]){
+ swap(x,y);if(x===g.food[0]&&y===g.food[1]){
   /* Seri: süre dolmadan yenen yem çarpanı artırır, en çok X3 (SERİ gücüyle X5) */
   if(g.m)heat(14);if(!simple())burst(x,y,8);g.run=g.m?g.run+1:1;g.m=Math.min(has(8)?5:3,g.m+1);g.score+=simple()?1:pt(g.level*g.m);g.eaten++;set.st.yem++;tick('yem');if(g.eaten%5===0)coin(1);got=true;
   const thin=has(4)&&g.eaten%2===0&&!g.grow&&len>4;if(thin)g.s.pop();if(g.b)g.me++;
   if(g.log!=null)g.log+=tp+(thin?g.d[0]:g.d[0].toUpperCase());
   if(g.goal&&g.eaten>=g.goal)return win();
   if(g.gates&&g.eaten%5===0)gates();
-  g.food=null;g.food=pick();if(!g.food)return die();
+  refood();if(!g.food)return die();
   g.t=g.t0=Math.ceil(((Math.abs(g.food[0]-x)+Math.abs(g.food[1]-y))*1.4+5)*(has(2)?.8:1)*(has(8)?.8:1));
   if(simple()){g.t=0;g.m=0}
   spawn();
@@ -430,7 +436,7 @@ function step(){
  const bite=()=>{if(g.mouse&&g.mouse.x===g.s[0][0]&&g.mouse.y===g.s[0][1]){gotMouse();got=true}};
  bite();if(!cold()){if(g.mouse)mouseStep();if(g.rocks?.length)rockStep();if(g.kir)kirpiStep()}if(g.dark)g.dark--;
  if(g.yv){const s=g.score,b=babies(e0);if(mode!=='play')return;got=b||got;s0+=g.score-s}
- else if(g.yo&&g.s.length>=YBOY&&g.eaten>=g.yn&&!g.note&&!g.offer)birth();
+ else if(simple()?g.fs&&g.eaten>=Math.max(20,g.yn||0):g.yo&&g.s.length>=YBOY&&g.eaten>=g.yn&&!g.note&&!g.offer)birth();
  if(got){const s=set.st;s.boy=Math.max(s.boy,g.s.length);s.seri=Math.max(s.seri,g.run);s.puan=Math.max(s.puan,g.score);tick('puan',g.score,true);if(g.daily&&set.day?.k===g.daily)set.day.score=g.score;award()}
  if(g.task){g.cnt.B=Math.max(g.cnt.B,g.s.length);g.cnt.R=Math.max(g.cnt.R,g.run);if(g.task.every(t=>did(t)>=t[1]))return win()}
  if(g.b&&!cold()){bossStep();if(mode!=='play')return}
@@ -440,13 +446,14 @@ function step(){
  if(g.target!==null&&!g.passed&&g.score>g.target){g.passed=true;g.note=14;g.msg='GEÇTİN';beep(1046,.08);beep(1318,.08,.1);beep(1568,.16,.2)}
 }
 /* Her 5 yemde %7 hızlanır */
-const pace=()=>simple()?Math.max(50,SPEED[g.level-1]*.92**(g.eaten/5|0)):Math.max(50,SPEED[g.level-1]*.93**Math.max(0,(g.eaten/5|0)-(g.jr?g.z:0)))*(g.fx?.k===2?1.7:g.fx?.k===10?.6:1)*(g.mud&&inMud()?1.7:1)*(has(0)?.93:1)*(has(5)?.82:1)*(has(6)?1.2:1);
+const pace=()=>simple()?Math.max(50,SPEED[g.level-1]*.97**((g.eaten-(g.yb||0))/5|0)):Math.max(50,SPEED[g.level-1]*.93**Math.max(0,(g.eaten/5|0)-(g.jr?g.z:0)))*(g.fx?.k===2?1.7:g.fx?.k===10?.6:1)*(g.mud&&inMud()?1.7:1)*(has(0)?.93:1)*(has(5)?.82:1)*(has(6)?1.2:1);
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const buzz=p=>{if(set.vib)try{navigator.vibrate?.(p)}catch{}};
 function shake(){if(set.vib&&!calm.matches)$('phone').animate([0,-9,8,-6,5,-3,0].map((x,i)=>({transform:`translate(${x}px,${i%2?3:0}px)`})),{duration:380})}
 /* Devam hakkı (yalnız klasik oyun): puan, hız ve boy korunur; yılan başlangıç yerinden çıkıp eski boyuna uzar */
 const canGo=()=>g.lives>0&&!!g.food;
 function respawn(){g.grow+=g.s.length-4;g.s=[[6,6],[5,6],[4,6],[3,6]];g.d='right';g.grace=false;g.bug=g.sp=g.fx=g.mouse=g.gh=g.feast=g.kir=null;g.dark=0;g.po=g.mt=g.sl=g.bn=null;g.fire=g.ht=0;if(g.raid)g.raid=g.b=null;if(g.b)home();g.rocks=[];g.m=g.t=g.run=0;
+ if(g.fs){g.fs=g.fs.filter(f=>!g.s.some(p=>p[0]===f[0]&&p[1]===f[1]));fill()}
  if(g.s.some(p=>p[0]===g.food[0]&&p[1]===g.food[1])){g.food=null;g.food=pick()}
  q=[];acc=-700;mode='play'}
 function resume(){g.lives--;respawn();g.note=10;g.msg='HAK '+g.lives;$('say').textContent=`Devam. Kalan hak ${g.lives}.`;beep(660,.06);beep(880,.1,.08)}
@@ -750,7 +757,7 @@ function field(hideSnake){
  if(g.cars){for(const y of new Set(g.cars.map(c=>c.y)))for(let x=2;x<W-2;x++)if(x%6<2){dot(x,Y(y)-1);dot(x,Y(y)+3)}for(const c of g.cars){const[a,b]=carC(c),f=c.d>0;sprite(f?['###','#.#','###']:['###','#.#','###'],X(a[0]),Y(a[1]));box(X(b[0]),Y(b[1]),3,3);if(Math.abs(a[0]-b[0])===1)box(X(Math.max(a[0],b[0]))-1,Y(a[1]),1,3)}}
  obst();
  if(g.bug&&(g.bug.t>5||g.bug.t%2))sprite(BUGS[g.bug.k],X(g.bug.x),Y(g.bug.y));
- if(g.food)sprite(['.#.','#.#','.#.'],X(g.food[0]),Y(g.food[1]));
+ for(const p of g.food?[g.food,...g.fs||[]]:[])sprite(['.#.','#.#','.#.'],X(p[0]),Y(p[1]));
  if(g.sp&&(g.sp.t>5||g.sp.t%2))sprite(SPS[g.sp.k],X(g.sp.x),Y(g.sp.y));
  if(g.feast&&(g.ft>8||g.ft%2))for(const p of g.feast)sprite(['.#.','###','.#.'],X(p[0]),Y(p[1]));
  if(zt()===2)storm();portal();
@@ -760,7 +767,7 @@ function field(hideSnake){
  if(g.mouse)sprite(['.##.','####','#..#'],X(g.mouse.x),Y(g.mouse.y));
  if(g.gates)for(const p of g.gates)sprite(['.###.','#...#','#...#','#...#','.###.'],X(p[0])-1,Y(p[1])-1);
  if(g.gh)for(const p of g.gh.s)dot(X(p[0])+1,Y(p[1])+1);
- if(g.yv&&(g.yv.t>4e3||g.n%2))for(const{s}of g.yv.a)for(let i=2;i>=0;i--){const x=X(s[i][0]),y=Y(s[i][1]);if(!i){box(x,y,3,3);dot(x+1,y+1,0);continue}dot(x+1,y+1);const a=s[i-1][0]-s[i][0],b=s[i-1][1]-s[i][1];if(Math.abs(a)+Math.abs(b)===1)for(let j=1;j<4;j++)dot(x+1+a*j,y+1+b*j)}
+ if(g.yv&&((g.yv.left==null?g.yv.t>4e3:g.yv.left>2)||g.n%2))for(const{s}of g.yv.a)for(let i=2;i>=0;i--){const x=X(s[i][0]),y=Y(s[i][1]);if(!i){box(x,y,3,3);dot(x+1,y+1,0);continue}dot(x+1,y+1);const a=s[i-1][0]-s[i][0],b=s[i-1][1]-s[i][1];if(Math.abs(a)+Math.abs(b)===1)for(let j=1;j<4;j++)dot(x+1+a*j,y+1+b*j)}
  if(hideSnake)return;
  if(g.fx?.k===22)flame().slice(0,3).forEach(([c,r],i)=>{for(let j=0;j<9;j++)if((j*5+g.n*3+i)%7<4-i)dot(X(c)+j%3,Y(r)+(j/3|0))});
  g.s.forEach(([c,r],i)=>{const x=X(c),y=Y(r),n=g.s[i+1];box(x,y,3,3);
