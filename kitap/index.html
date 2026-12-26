@@ -190,6 +190,8 @@ function harman(a,b){const az=a.ayarZ||0,bz=b.ayarZ||0,y=az>bz||az===bz&&ayarJ(a
 function kitapHarman(a,b){const o={...b.kitap};for(const i in a.kitap){const x=a.kitap[i],y=b.kitap[i];if(!y){o[i]=x;continue}const yeni=(x.t||0)!==(y.t||0)?(x.t||0)>(y.t||0):x.pos>=y.pos,z=yeni?x:y,A=(x.adZ||0)>=(y.adZ||0)?x:y;
     o[i]={...y,...x,pos:z.pos,sec:z.sec,t:z.t,kw:z.kw,ks:z.ks,sn:Math.max(x.sn,y.sn),bitti:x.bitti||y.bitti,iv:birles([...x.iv,...y.iv]),yem:[...new Set([...x.yem,...y.yem])],sZ:Math.max(x.sZ||0,y.sZ||0),eZ:Math.max(x.eZ||0,y.eZ||0),...(A.adim?{adim:A.adim,adZ:A.adZ,ad:A.adim}:{})}}
   return o}
+// Açılışta: okurken kapandıysa o kitap, raftayken kapandıysa yarım kalan son kitap (widget da böyle sürdürür)
+const surecek=o=>{const q=o.kitap[o.son];return o.acik||(q&&q.pos>0&&!q.bitti&&(q.sZ||0)<=(q.eZ||0)?o.son:'')};
 const silindi=id=>{const q=S.kitap[id];return(q?.sZ||0)>(q?.eZ||0)},eklendi=id=>{const q=kayit(id);q.eZ=Math.max(Date.now(),(q.sZ||0)+1);save();bulutYaz(300)};
 async function cihazSil(id){if(OC?.id===id)OC.dur=true;await ocrSil(id);await depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').delete(id);t.objectStore('metin').delete(id)})}
 function harman0(a,b){if(bosMu(a))return{...b,basla:true};const A=a.xp>=b.xp?a:b,o={...b,...a};
@@ -216,7 +218,7 @@ async function hesapAc(){try{if(!window.claude?.use||S.ayar.hesap===false)return
     const[db,us]=await Promise.all([claude.use('db'),claude.use('user')]),id=await us?.id?.();if(!db||!id)return;
     BU.db=db;const kok='data/users/'+id;let d=await db.doc(kok+'/durum').get();if(!d.exists&&d.metadata?.fromCache)throw Error('yanıt yok');
     if(d.exists){const b=oku0(JSON.stringify(await ac_(b64coz(d.data().g)))),bos=bosMu(S),once=S.son&&JSON.stringify([kayit(S.son).pos,kayit(S.son).t]);const aj=ayarJ(S);S=harman(S,b);ayarSon=ayarJ(S);if(aj!==ayarSon){tema();if($('ayar').open)ayarYaz();else if(ekran==='oku')yenile()}
-      BU.kok=kok;save();if(bos&&ekran==='ev')BU.git=b.acik;else if(ekran==='oku'&&!O.oynadi&&K&&once!==JSON.stringify([kayit(K.id).pos,kayit(K.id).t]))okuAc()}
+      BU.kok=kok;save();if(bos&&ekran==='ev')BU.git=surecek(b);else if(ekran==='oku'&&!O.oynadi&&K&&once!==JSON.stringify([kayit(K.id).pos,kayit(K.id).t]))okuAc()}
     BU.kok=kok;bulutYaz(0);
     const L=(await db.collection(kok+'/raf/kitaplar').get()).docs,var_=new Map(L.map(x=>[x.id,x.data()])),yer=await depo('raf','readonly',t=>t.objectStore('raf').getAll()),bu=new Set(yer.map(k=>k.id));let degis=false;
     for(const[i,v]of var_)if(!v.sil&&v.e>(S.kitap[i]?.eZ||0))kayit(i).eZ=v.e;
@@ -715,7 +717,7 @@ addEventListener('keydown',e=>{if($('kutu').open||$('ayar').open||e.ctrlKey||e.m
 /* --- Açılış --- */
 tema();
 (async()=>{await durumAc();tema();if(S.hizS!==3){S.hizS=3;S.ayar.hiz=200;ayarSon=ayarJ(S);save()}
-  if(!S.basla&&!window.claude?.use)await ilkKitap();const acik=S.acik;await ev();ocrSira();if(!S.basla)durum('Rafın hazırlanıyor...');hesapIlk().then(()=>{if($('yukle').textContent==='Rafın hazırlanıyor...')durum('')});const a=acik&&RAF.find(k=>k.id===acik);if(a){K=a;okuAc()}document.fonts.ready.then(()=>ekran==='ev'&&gunAnim())})();
+  if(!S.basla&&!window.claude?.use)await ilkKitap();const acik=surecek(S);await ev();ocrSira();if(!S.basla)durum('Rafın hazırlanıyor...');hesapIlk().then(()=>{if($('yukle').textContent==='Rafın hazırlanıyor...')durum('')});const a=acik&&RAF.find(k=>k.id===acik);if(a){K=a;okuAc()}document.fonts.ready.then(()=>ekran==='ev'&&gunAnim())})();
 if('serviceWorker' in navigator&&/\/kitap\/(index\.html)?$/.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
