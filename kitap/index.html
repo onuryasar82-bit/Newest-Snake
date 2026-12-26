@@ -64,7 +64,7 @@ button:disabled{opacity:.4;cursor:default}
 .yem::after{content:"";position:absolute;inset:-12px}.yem.bitti{visibility:hidden}
 #konfeti{position:fixed;inset:0;z-index:50;pointer-events:none}
 #kurt{position:absolute;inset:0;pointer-events:none}
-#tus{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px}#tus button{padding:4px 8px}
+#tus{display:grid;grid-template-columns:3fr 6fr 6fr 3fr;gap:8px}#tus button{padding:4px 2px;white-space:nowrap}
 #hizyer{display:flex;align-items:center;gap:12px;height:40px}#hizyer span{flex:none}#hizyaz{flex:none;width:2.2em;text-align:right}
 #hizay{flex:1;appearance:none;-webkit-appearance:none;height:40px;margin:0;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,#0000 6px 12px) center/100% 6px no-repeat;cursor:pointer;touch-action:none}
 #hizay::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border:7px solid var(--ink);background:var(--bg);border-radius:0}
@@ -118,7 +118,7 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <div id="serit"><canvas></canvas><div id="haber" role="status" hidden></div></div>
   <div id="sayfa"><div id="akis"></div><canvas id="kurt"></canvas></div>
   <label id="hizyer"><span>Kurt hızı</span><input type="range" id="hizay" min="80" max="500" step="10"><output id="hizyaz" for="hizay"></output></label>
-  <div id="tus"><button id="geri" aria-label="Önceki sayfa">&lt;</button><button id="sal">Kurdu sal</button><button id="ileri" class="koyu" aria-label="Sonraki sayfa">&gt;</button></div>
+  <div id="tus"><button id="geri" aria-label="Önceki sayfa">&lt;</button><button id="sal">Kurdu sal</button><button id="sesli" aria-pressed="false">Sesli oku</button><button id="ileri" class="koyu" aria-label="Sonraki sayfa">&gt;</button></div>
 </main>
 
 <main id="av" hidden>
@@ -538,7 +538,7 @@ function sayfa(i,w=-1){O.i=i;$('akis').style.transform=`translateX(${-i*O.G}px)`
   O.acc=0;O.t0=document.hidden?0:performance.now();O.wi=O.bas[i];for(const s of $('akis').querySelectorAll('.y'))s.classList.remove('y');
   // Kurt bu sayfada durdurulduysa aynı kelimeden sürer; yürürken yeni sayfaya geçtiyse baştan başlar
   const kw=(q.kw??-1)-O.w0;if(kw>O.bas[i]&&kw<O.bas[i+1]&&(!O.git||w>=0)){O.wi=kw;O.acc=(q.ks||0)*1000;for(let j=O.bas[i];j<kw;j++)O.sp[j].classList.add('y')}else if(O.git)q.kw=O.w0+O.bas[i];O.say=O.wi;
-  if(O.git||O.wi>O.bas[i])kuyruk();satirlar();kurtCiz();tusYaz();sayac()}
+  if(O.git||O.wi>O.bas[i])kuyruk();satirlar();kurtCiz();tusYaz();sayac();if(sn.ac&&!sn.oto)soyle()}
 // Önceki sayfada başlayıp bu sayfaya bölünen kelimenin devamı da yenmiş görünsün
 function kuyruk(){const s=O.sp?.[O.bas[O.i]-1];if(!s)return;const r=[...s.getClientRects()].at(-1);if(r&&Math.floor((r.left-$('akis').getBoundingClientRect().left+1)/O.G)===O.i)s.classList.add('y')}
 // Her 2000 kelimede piksel konfeti. Dokunmayı engellemez, bitince kendini kaldırır; hareket azaltılmışsa yerinde solar
@@ -577,7 +577,7 @@ async function ileri(){if(O.mesgul)return;O.oynadi=true;ye();const son=O.i>=O.n-
   if(son&&O.p>=M.P.length-1)return bitti();
   sayfaSes();
   if(son)await diz(O.p+1,-1);else sayfa(O.i+1);
-  if(S.ayar.gecit&&S.gecitK>=8*SAYFA)gecit()}
+  if(S.ayar.gecit&&S.gecitK>=8*SAYFA&&!sn.ac)gecit()}
 async function onceki(){if(O.mesgul)return;O.oynadi=true;if(O.i||O.p)sayfaSes(true);if(O.i)sayfa(O.i-1);else if(O.p)await diz(O.p-1,0,true)}
 async function bitti(){kurtDur();
   if(K.ocr&&K.ocr.d<K.ocr.n){let y;try{y=await depo('raf','readonly',t=>t.objectStore('raf').get(K.id))}catch{}
@@ -609,18 +609,42 @@ function kurtCiz(){const cv=$('kurt'),x=tuval(cv,$('sayfa').clientWidth,$('sayfa
   let px=hx-2*s;for(let k=0;k<boy*2;k++){if(px<O.sat[n].a-s){if(!n)break;n--;px=O.sat[n].b}const Y=O.sat[n].y;kare(px,Y-s);kare(px,Y);px-=s}
   x.globalAlpha=.42;for(const[c,d]of KAFA)kare(hx-s+c*s,y0-1.5*s+d*s)}
 let kRaf=0,kT=0;
-function kurtDur(){if(O.git)kurtYaz(500);O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
-function tusYaz(){$('sal').textContent=O.git?'Dur':O.bas&&O.wi>O.bas[O.i]?'Devam et':'Kurdu sal';$('hizay').value=S.ayar.hiz;$('hizyaz').textContent=S.ayar.hiz}
+function kurtDur(){sesDur();if(O.git)kurtYaz(500);O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
+function tusYaz(){$('sesli').ariaPressed=sn.ac;$('sal').textContent=O.git?'Dur':O.bas&&O.wi>O.bas[O.i]?'Devam et':'Kurdu sal';$('hizay').value=S.ayar.hiz;$('hizyaz').textContent=S.ayar.hiz}
 function kurtSal(){if(O.git)return kurtDur();try{ac??=new AudioContext;ac.resume()}catch{}O.git=O.oynadi=true;if(!O.mesgul)kuyruk();tusYaz();kT=O.ky=performance.now();kRaf=requestAnimationFrame(yuru)}
 async function yuru(t){if(!O.git)return;const dt=Math.max(0,Math.min(100,t-kT))/1000;kT=t;
   if(!O.mesgul){const son=O.bas[O.i+1],i=Math.floor(O.wi);
-    if(i>=son){await(O.bas[O.i]===son?bekle(1500):0);if(!O.git)return;await ileri();kT=performance.now()}
-    else{const e=O.sp[i];O.wi+=dt*S.ayar.hiz/60*O.ort/(e.textContent.length+2);
+    if(i>=son){await(O.bas[O.i]===son?bekle(1500):0);if(!O.git)return;sn.oto=true;try{await ileri()}finally{sn.oto=false}if(sn.ac&&sn.bitik)soyle();kT=performance.now()}
+    else{const e=O.sp[i];O.wi=sn.ac?Math.min(son,sesYer(O.wi,dt,e)):O.wi+dt*S.ayar.hiz/60*O.ort/(e.textContent.length+2);
       for(let j=i;j<Math.min(son,Math.floor(O.wi));j++){O.sp[j].classList.add('y');const y=O.sp[j].nextElementSibling;if(y?.classList.contains('yem'))yemYe(y)}kurtCiz();if(Math.floor(O.wi)!==i)sayac();if(t-O.ky>2000){O.ky=t;kurtYaz(15000)}}}
   if(O.git)kRaf=requestAnimationFrame(yuru)}
 const bekle=n=>new Promise(r=>setTimeout(r,n));
+
+/* Sesli okuma: cihazın kendi sesi cümle cümle okur, kurt okunan kelimeyi izler (O.git açık kalır, hızı ses belirler) */
+const sn={ac:false,no:0,h:0,son:0,sinir:false,bitik:false,oto:false,mc:0,u:null,bek:0},TTS=window.speechSynthesis;
+TTS?.getVoices(); // sesler sonradan yüklenir, listeyi erkenden iste
+function sesSec(dil){const v=(TTS.getVoices()||[]).filter(x=>x.lang.toLowerCase().replace('_','-').split('-')[0]===dil),p=x=>(/premium|enhanced|gelişmiş|natural|siri/i.test(x.name+x.voiceURI)?4:0)+(x.localService?2:0)+(x.default?1:0);return v.sort((a,b)=>p(b)-p(a))[0]}
+function sesliOku(){if(sn.ac)return kurtDur();
+  if(!TTS||!window.SpeechSynthesisUtterance)return haber('Bu cihazda sesli okuma yok');
+  if(!O.sp?.length||O.mesgul)return;kurtDur();const dil=(K.dil||'tr').slice(0,2).toLowerCase();if(TTS.getVoices().length&&!sesSec(dil))return haber(dil==='tr'?'Cihazında Türkçe ses yok':'Bu dilde ses yok');
+  sn.ac=true;sn.mc=0;kurtSal();soyle()}
+function sesDur(){if(!sn.ac)return;sn.ac=false;sn.no++;clearTimeout(sn.bek);TTS.cancel()}
+// i. kelimeden başlayan cümle: nokta, paragraf sonu ya da çok uzunsa virgül
+function soyle(i=Math.min(Math.floor(O.wi),O.sp.length)){const no=++sn.no;clearTimeout(sn.bek);if(TTS.speaking||TTS.pending)TTS.cancel();sn.h=i;sn.son=i;sn.sinir=false;sn.bitik=i>=O.sp.length;if(sn.bitik)return;
+  const blok=x=>x.closest('p,h2,blockquote'),b=blok(O.sp[i]),yer=[];let t='',j=i;
+  for(;j<O.sp.length&&blok(O.sp[j])===b;){const k=O.sp[j].textContent.replace(/\u00ad/g,'');yer.push(t.length);t+=k+' ';j++;if(sesli.test(k)||t.length>160&&/[,;:]$/.test(k)||t.length>260)break}
+  sn.son=j;const u=sn.u=new SpeechSynthesisUtterance(t),v=sesSec((K.dil||'tr').slice(0,2).toLowerCase());u.lang=v?.lang||(K.dil&&K.dil!=='tr'?K.dil:'tr-TR');if(v)u.voice=v;const oran=u.rate=Math.max(.5,Math.min(2,S.ayar.hiz/160));
+  if(!sn.mc)sn.mc=70;let t0=0;const gec=()=>no===sn.no&&sn.ac;
+  u.onstart=()=>{if(gec()){t0=performance.now();clearTimeout(sn.bek)}};
+  u.onboundary=e=>{if(!gec()||e.name&&e.name!=='word')return;let k=yer.length-1;while(k&&yer[k]>e.charIndex)k--;sn.sinir=true;sn.h=Math.max(sn.h,i+k)};
+  u.onend=()=>{if(!gec())return;clearTimeout(sn.bek);if(t0&&t.length>20)sn.mc=Math.max(20,Math.min(250,(performance.now()-t0)*oran/t.length));sn.h=j;if(j<O.sp.length)soyle(j);else sn.bitik=true};
+  u.onerror=e=>{if(!gec())return;kurtDur();haber(e.error==='not-allowed'?'Ses için tekrar dokun':'Ses başlamadı, tekrar dene')};
+  sn.bek=setTimeout(()=>{if(gec()&&!t0&&!sn.sinir){kurtDur();haber('Ses başlamadı')}},6000);TTS.speak(u)}
+// Kurdun yeni yeri: okunan kelimenin gerisindeyse hızla yetişir, önüne geçmez. Kelime bilgisi vermeyen seslerde süreden tahmin eder
+function sesYer(w,dt,e){const v=dt*1000*Math.max(.5,Math.min(2,S.ayar.hiz/160))/((sn.mc||70)*(e.textContent.replace(/\u00ad/g,'').length+1));
+  if(w<sn.h)return Math.min(Math.max(sn.h,w+v),w+Math.max(v,dt*Math.max(12,(sn.h-w)*6)));const sinir=sn.bitik?sn.h:sn.sinir?sn.h+.95:Math.max(sn.h,sn.son-.05);return Math.max(w,Math.min(sinir,w+v))}
 function hiz(d){S.ayar.hiz=Math.max(80,Math.min(500,S.ayar.hiz+d));save();tusYaz()}
-$('hizay').oninput=e=>{S.ayar.hiz=+e.target.value;save();tusYaz()};$('hizay').onpointerup=e=>e.target.blur();
+$('hizay').oninput=e=>{S.ayar.hiz=+e.target.value;save();tusYaz()};$('hizay').onpointerup=e=>e.target.blur();$('hizay').onchange=()=>{if(sn.ac)soyle()};
 function yemYe(y){const w=+y.dataset.w,q=kayit(K.id);if(q.yem.includes(w))return;q.yem.push(w);y.classList.add('bitti');S.jeton++;S.yemS=(S.yemS||0)+1;save();bip(660,.05);bip(990,.08,.05);haber('+1 jeton')}
 
 /* Dokunma: sağ ileri, sol geri, basılı tut kelimeyi sakla */
@@ -735,7 +759,7 @@ $('adDeg').onclick=()=>{const k=K,g=el('input','adgir'),t=el('label','','Kitabı
   g.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('kutuic').querySelector('.sira button').click()}};g.focus();g.select()};
 $('sil').onclick=async e=>{if(e.target.textContent==='Kitabı sil'){e.target.textContent='Silmek için yine bas';return}const id=K.id;kayit(id).sZ=Math.max(Date.now(),(kayit(id).eZ||0)+1);if(S.son===id)S.son='';save();bulutYaz(0);await cihazSil(id);kitapUnut(id);M=null;ev()};
 $('okucik').onclick=()=>{kurtDur();O.t0=0;kilit?.release?.().catch(()=>{});kitapAc(K)};
-$('geri').onclick=onceki;$('ileri').onclick=ileri;$('sal').onclick=kurtSal;
+$('geri').onclick=onceki;$('ileri').onclick=ileri;$('sal').onclick=kurtSal;$('sesli').onclick=sesliOku;addEventListener('pagehide',()=>kurtDur());
 $('avcik').onclick=()=>{if(av.ac)avSon()};
 addEventListener('keydown',e=>{if($('kutu').open||$('ayar').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
   if(ekran==='oku'){if(e.target.id==='hizay'&&k!=='Escape'&&k!==' ')return;const f={ArrowRight:ileri,PageDown:ileri,ArrowLeft:onceki,PageUp:onceki,' ':kurtSal,'+':()=>hiz(10),'-':()=>hiz(-10),Escape:()=>$('okucik').click()}[k];if(f&&!e.repeat){e.preventDefault();f()}}
