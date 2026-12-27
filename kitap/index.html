@@ -85,6 +85,7 @@ button:disabled{opacity:.4;cursor:default}
 #okusay{font-variant-numeric:tabular-nums;white-space:nowrap}
 #sayilar>div:first-child{grid-column:1/-1}
 #gecmis{display:grid;gap:16px}#gecmis div{display:grid;grid-template-columns:1fr auto;gap:4px 12px}#gecmis .cubuk,#gecmis p{grid-column:1/3}
+#biten{display:grid;gap:14px}#biten article{border-top:2px solid var(--soft);padding-top:10px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start}#biten b,#biten p{display:block;overflow-wrap:anywhere}#biten button{min-height:44px;padding:4px 12px}
 #kelimeler{display:grid;gap:10px}#kelimeler div{border-top:2px solid var(--soft);padding-top:8px;display:grid;grid-template-columns:1fr auto;gap:4px 10px}#kelimeler button{min-height:44px}
 dialog{background:var(--bg);color:var(--ink);border:4px solid var(--ink);padding:20px;width:min(500px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-shadow:8px 8px 0 color-mix(in srgb,var(--ink) 45%,#0000)}
 dialog::backdrop{background:color-mix(in srgb,var(--bg) 70%,#0000)}
@@ -106,6 +107,7 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <p id="yukle" role="status" hidden></p>
   <section id="raf"></section>
   <button id="avAc"></button>
+  <section><h2 style="margin-bottom:12px">Biten kitaplar <span id="bitenN"></span></h2><div id="biten"></div></section>
 </main>
 
 <main class="ekran" id="kitap" hidden>
@@ -161,7 +163,7 @@ const TEMA=[['Klasik','#a9c022','#1b2405','#b3261e',0],['Gece','#12180a','#b9d14
 const UNVAN=[[1,'Yumurta'],[3,'Solucan'],[6,'Kurtçuk'],[10,'Kitap kurdu'],[15,'Yılan'],[21,'Piton'],[28,'Anakonda'],[36,'Ejderha']];
 
 /* --- Kayıt --- */
-const BOS=()=>({hedef:10,gun:{},xp:0,jeton:0,bilet:1,biletK:0,gecitK:0,dogru:0,rekor:0,rozet:[],kelime:[],own:[0,1,2],son:'',ayar:{tema:0,yazi:'piksel',boy:23,ses:true,sayfaSes:true,gecit:true,hiz:200},kitap:{}});
+const BOS=()=>({hedef:10,gun:{},xp:0,jeton:0,bilet:1,biletK:0,gecitK:0,dogru:0,rekor:0,rozet:[],kelime:[],own:[0,1,2],son:'',ayar:{tema:0,yazi:'piksel',boy:23,ses:true,sayfaSes:true,gecit:true,hiz:200},kitap:{},biten:{}});
 function oku0(t){const b=BOS(),o=JSON.parse(t||'{}');if(!o||typeof o!=='object')return b;return{...b,...o,ayar:{...b.ayar,...o.ayar}}}
 let S;try{S=oku0(localStorage.getItem(ANAHTAR))}catch{S=BOS()}
 // İki yere yazılır: localStorage hemen, IndexedDB (kitapların yanı) ardından. Biri silinirse öteki geri getirir.
@@ -192,7 +194,7 @@ const bHata=e=>bDurum(e?.code==='quota_exceeded'?'Hesap hafızası dolu. Bitirdi
 const bosMu=o=>!Object.keys(o.gun).length&&!Object.values(o.kitap).some(k=>k.iv.length||k.pos);
 const birles=l=>{const o=[];for(const v of l.sort((x,y)=>x[0]-y[0])){const t=o.at(-1);if(t&&v[0]<=t[1])t[1]=Math.max(t[1],v[1]);else o.push([...v])}return o};
 // İki kaydı kayıpsız birleştir: a bu cihaz, b hesap
-function harman(a,b){const az=a.ayarZ||0,bz=b.ayarZ||0,y=az>bz||az===bz&&ayarJ(a)!==ayarJ(BOS())?a:b;return{...harman0(a,b),kitap:kitapHarman(a,b),ayar:{...y.ayar},hedef:y.hedef,ayarZ:Math.max(az,bz)}}
+function harman(a,b){const az=a.ayarZ||0,bz=b.ayarZ||0,y=az>bz||az===bz&&ayarJ(a)!==ayarJ(BOS())?a:b;return{...harman0(a,b),kitap:kitapHarman(a,b),biten:bitenHarman(a.biten,b.biten),ayar:{...y.ayar},hedef:y.hedef,ayarZ:Math.max(az,bz)}}
 // sZ silinme, eZ eklenme, adZ ad değiştirme zamanı: her birinde en son yapılan geçerli
 function kitapHarman(a,b){const o={...b.kitap};for(const i in a.kitap){const x=a.kitap[i],y=b.kitap[i];if(!y){o[i]=x;continue}const yeni=(x.t||0)!==(y.t||0)?(x.t||0)>(y.t||0):x.pos>=y.pos,z=yeni?x:y,A=(x.adZ||0)>=(y.adZ||0)?x:y;
     o[i]={...y,...x,pos:z.pos,sec:z.sec,t:z.t,kw:z.kw,ks:z.ks,sn:Math.max(x.sn,y.sn),bitti:x.bitti||y.bitti,iv:birles([...x.iv,...y.iv]),yem:[...new Set([...x.yem,...y.yem])],sZ:Math.max(x.sZ||0,y.sZ||0),eZ:Math.max(x.eZ||0,y.eZ||0),...(A.adim?{adim:A.adim,adZ:A.adZ,ad:A.adim}:{})}}
@@ -201,6 +203,8 @@ function kitapHarman(a,b){const o={...b.kitap};for(const i in a.kitap){const x=a
 const surecek=o=>{const q=o.kitap[o.son];return o.acik||(q&&q.pos>0&&!q.bitti&&(q.sZ||0)<=(q.eZ||0)?o.son:'')};
 const silindi=id=>{const q=S.kitap[id];return(q?.sZ||0)>(q?.eZ||0)},eklendi=id=>{const q=kayit(id);q.eZ=Math.max(Date.now(),(q.sZ||0)+1);save();bulutYaz(300)};
 async function cihazSil(id){if(OC?.id===id)OC.dur=true;await ocrSil(id);await depo(['raf','metin'],'readwrite',t=>{t.objectStore('raf').delete(id);t.objectStore('metin').delete(id)})}
+// Biten kitap kaydı kitaptan bağımsızdır; yalnızca kişi silince gider (sil işareti öbür cihazdan geri gelmesini önler)
+function bitenHarman(a={},b={}){const o={...b};for(const i in a){const y=o[i];o[i]=!y?a[i]:y.sil?y:a[i].sil||(a[i].t||0)<=(y.t||0)?a[i]:y}return o}
 function harman0(a,b){if(bosMu(a))return{...b,basla:true};const A=a.xp>=b.xp?a:b,o={...b,...a};
   for(const k of['xp','jeton','bilet','biletK','gecitK'])o[k]=A[k];for(const k of['dogru','rekor','yemS','avS'])o[k]=Math.max(a[k]||0,b[k]||0);o.gece=a.gece||b.gece;
   o.own=[...new Set([...a.own,...b.own])];o.rozet=[...new Set([...a.rozet,...b.rozet])];o.kelSil=[...new Set([...a.kelSil||[],...b.kelSil||[]])];
@@ -224,7 +228,7 @@ async function kitapUnut(id){if(!BU.kok)return;try{const s=await bRaf().doc(id).
 async function hesapAc(){try{if(!window.claude?.use||S.ayar.hesap===false)return;
     const[db,us]=await Promise.all([claude.use('db'),claude.use('user')]),id=await us?.id?.();if(!db||!id)return;
     BU.db=db;const kok='data/users/'+id;let d=await db.doc(kok+'/durum').get();if(!d.exists&&d.metadata?.fromCache)throw Error('yanıt yok');
-    if(d.exists){const b=oku0(JSON.stringify(await ac_(b64coz(d.data().g)))),bos=bosMu(S),once=S.son&&JSON.stringify([kayit(S.son).pos,kayit(S.son).t]);const aj=ayarJ(S);S=harman(S,b);ayarSon=ayarJ(S);if(aj!==ayarSon){tema();if($('ayar').open)ayarYaz();else if(ekran==='oku')yenile()}
+    if(d.exists){const b=oku0(JSON.stringify(await ac_(b64coz(d.data().g)))),bos=bosMu(S),once=S.son&&JSON.stringify([kayit(S.son).pos,kayit(S.son).t]);const aj=ayarJ(S);S=harman(S,b);ayarSon=ayarJ(S);if(ekran==='ev')bitenYaz();if(aj!==ayarSon){tema();if($('ayar').open)ayarYaz();else if(ekran==='oku')yenile()}
       BU.kok=kok;save();if(bos&&ekran==='ev')BU.git=surecek(b);else if(ekran==='oku'&&!O.oynadi&&K&&once!==JSON.stringify([kayit(K.id).pos,kayit(K.id).t]))okuAc()}
     BU.kok=kok;bulutYaz(0);
     const L=(await db.collection(kok+'/raf/kitaplar').get()).docs,var_=new Map(L.map(x=>[x.id,x.data()])),yer=await depo('raf','readonly',t=>t.objectStore('raf').getAll()),bu=new Set(yer.map(k=>k.id));let degis=false;
@@ -477,7 +481,16 @@ async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.object
   $('avAc').textContent=S.bilet?`Kelime avına çık (${S.bilet} bilet)`:`Kelime avı: ${Math.ceil((5*SAYFA-S.biletK)/SAYFA)} sayfa sonra bilet`;$('avAc').disabled=!S.bilet||!RAF.length;
   const L=el('div'),E=el('div','ekler');E.append(...[['EPUB ekle','.epub,application/epub+zip'],['PDF ekle','.pdf,application/pdf']].map(([t,a],n)=>{const b=el('label','kapak ekle',t),g=el('input');g.type='file';g.id=n?'dosyaPdf':'dosya';g.multiple=true;g.accept=a;g.onchange=async()=>{const f=[...g.files];await yukle(f)};b.append(g);return b}));L.append(E,el('span','ad ince','Dosyayı seç ya da sürükle'));
   $('raf').replaceChildren(L,...RAF.map(k=>{const b=el('button'),c=el('span','kapak'),q=kayit(k.id),y=el('span','cubuk'),i=el('i');i.style.width=Math.min(100,okunan(q)/k.w*100)+'%';y.append(i);b.append(c,el('span','ad',k.ad),y);if(ocrYazi(k)){const o=el('span','ince',ocrYazi(k));o.id='ocr-'+k.id;b.append(o)}b.onclick=()=>kitapAc(k);kapakCiz(c,k);return b}));
-  gunAnim()}
+  bitenYaz();gunAnim()}
+/* --- Biten kitaplar --- */
+function bitenEkle(id,bas,son,t){const q=kayit(id),r=RAF.find(x=>x.id===id)||(K?.id===id?K:null);(S.biten??={})[id]={ad:q.adim||q.ad||r?.ad||'Adsız kitap',yazar:q.yazar||r?.yazar||'',bas,son,t,w:q.w||r?.w||0,sn:q.sn}}
+function bitenYaz(){S.biten??={};let yeni=false; // bu alan gelmeden önce bitirilenler geçmişten alınır
+  for(const i in S.kitap){const q=S.kitap[i];if(q.bitti&&!S.biten[i]){const d=q.sonGun||q.ilk||gunK();bitenEkle(i,q.ilk||d,d,q.t||Date.now());yeni=true}}if(yeni)save();
+  const L=Object.entries(S.biten).filter(([,b])=>!b.sil).sort(([,a],[,b])=>a.son<b.son?1:a.son>b.son?-1:(b.t||0)-(a.t||0)),tr=g=>new Date(g+'T12:00').toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'});
+  $('bitenN').textContent=L.length?`(${L.length})`:'';
+  $('biten').replaceChildren(...(L.length?L.map(([i,b])=>{const a=el('article'),y=el('div'),s=el('button','','Sil'),ad=S.kitap[i]?.adim||b.ad;s.ariaLabel=ad+' kaydını sil';
+    y.append(el('b','',ad));if(b.yazar)y.append(el('p','ince',b.yazar));y.append(el('p','','Başlangıç: '+tr(b.bas)),el('p','','Bitiş: '+tr(b.son)),el('p','ince',`${b.w.toLocaleString('tr')} kelime   ·   ${Math.ceil(b.w/SAYFA)} sayfa   ·   ${Math.max(1,Math.round(b.sn/60))} dk`));
+    s.onclick=()=>{if(s.textContent==='Sil'){s.textContent='Emin misin?';s.ariaLabel=ad+' kaydını silmek için yine bas';return}S.biten[i]={sil:Date.now()};save();bulutYaz(0);bitenYaz()};a.append(y,s);return a}):[el('p','ince','Bitirdiğin kitaplar tarihleriyle burada durur. Kitabı silsen de kayıt kalır.')]))}
 function durum(t){$('yukle').hidden=!t;$('yukle').textContent=t}
 
 const tanit=k=>{const q=kayit(k.id);if(q.adim)k.ad=q.adim;q.ad=k.ad;q.yazar=k.yazar;q.w=k.w;q.ek??=k.t};
@@ -625,7 +638,7 @@ async function bitti(){kurtDur();
   if(K.ocr&&K.ocr.d<K.ocr.n){let y;try{y=await depo('raf','readonly',t=>t.objectStore('raf').get(K.id))}catch{}
     if(y&&y.w>K.w){const s=K.w;K=y;M=null;return okuAc(s)}
     ocrSira();return kutu([el('h2','','Kurt burada bekliyor'),el('p','',`Sonraki sayfalar daha yazıya çevrilmedi. ${ocrYazi(y||K)}`)],[['Tamam',()=>{}]])}
-  const q=kayit(K.id),y=okunan(q)/K.w;if(y>=.85&&!q.bitti){q.bitti=true;S.jeton+=30;S.xp+=100;rozetler();save();ezgi(523,523,659,784,784,659,784,1047,1047,784,880,988,1047,1319,1568);
+  const q=kayit(K.id),y=okunan(q)/K.w;if(y>=.85&&!q.bitti){q.bitti=true;bitenEkle(K.id,q.ilk||gunK(),gunK(),Date.now());S.jeton+=30;S.xp+=100;rozetler();save();ezgi(523,523,659,784,784,659,784,1047,1047,784,880,988,1047,1319,1568);
     const k=K;O.mesgul=true;try{await finalSov(K.ad,`${K.w.toLocaleString('tr')} kelime, ${Math.ceil(K.w/SAYFA)} sayfa`)}finally{O.mesgul=false}if(K!==k||ekran!=='oku')return;
     kutu([el('h2','','Tahta doldu'),el('p','',`${K.ad} bitti. ${Math.ceil(K.w/SAYFA)} sayfayı ${Math.max(1,Math.round(q.sn/60))} dakikada okudun. +30 jeton.`)],[['Tahtayı gör',()=>kitapAc(K)]])}
   else kutu([el('h2','','Kitabın sonu'),el('p','',q.bitti?'Bu kitabı daha önce bitirmiştin.':`Tahtanın doluluğu %${Math.floor(y*100)}. Atladığın sayfaları okursan kitap bitmiş sayılır.`)],[['Tahtayı gör',()=>kitapAc(K)]])}
@@ -785,7 +798,7 @@ $('kucult').onclick=()=>boy(-2);$('buyut').onclick=()=>boy(2);
 $('ses').onclick=()=>{S.ayar.ses=!S.ayar.ses;save();ayarYaz();bip(880)};$('hesap').onclick=()=>{S.ayar.hesap=S.ayar.hesap===false;save();ayarYaz();if(S.ayar.hesap)hesapAc();else bDurum('Yeni kayıtlar yalnızca bu cihazda. Hesabındaki eski kayıt duruyor.')};$('sayfaSesi').onclick=()=>{S.ayar.sayfaSes=!S.ayar.sayfaSes;save();ayarYaz();sayfaSes()};$('gecit').onclick=()=>{S.ayar.gecit=!S.ayar.gecit;save();ayarYaz()};
 $('ayarKapat').onclick=()=>$('ayar').close();$('ayar').addEventListener('close',yenile);
 $('yedekAl').onclick=async()=>{$('yedek').value=JSON.stringify(S);$('yedek').select();try{await navigator.clipboard.writeText($('yedek').value);$('yedekDurum').textContent='Kopyalandı. Notlarına yapıştırıp sakla.'}catch{$('yedekDurum').textContent='Kod yukarıda, seçip kopyala.'}};
-$('yedekVer').onclick=()=>{try{const t=$('yedek').value,o=JSON.parse(t);if(!o.kitap||!o.gun||!o.ayar||!Array.isArray(o.kelime))throw 0;S=oku0(t);save();tema();ayarYaz();$('yedekDurum').textContent='Yüklendi.'}catch{$('yedekDurum').textContent='Bu kod okunamadı. Eksik kopyalanmış olabilir.'}};
+$('yedekVer').onclick=()=>{try{const t=$('yedek').value,o=JSON.parse(t);if(!o.kitap||!o.gun||!o.ayar||!Array.isArray(o.kelime))throw 0;const eb=S.biten;S=oku0(t);S.biten=bitenHarman(eb,S.biten);save();tema();ayarYaz();$('yedekDurum').textContent='Yüklendi.'}catch{$('yedekDurum').textContent='Bu kod okunamadı. Eksik kopyalanmış olabilir.'}};
 async function yenile(){if(ekran==='oku'&&O.mesgul)return void setTimeout(yenile,150);if(ekran==='oku'&&M){await diz(O.p,O.yerim);seritCiz()}else if(ekran==='ev')ev();else if(ekran==='kitap')haritaCiz();else if(ekran==='av')avCiz()}
 let enSon='',rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const y=innerWidth+'x'+innerHeight;if(y!==enSon){enSon=y;if(!$('ayar').open)yenile()}},200)});enSon=innerWidth+'x'+innerHeight;
 
