@@ -74,6 +74,9 @@ button:disabled{opacity:.4;cursor:default}
 #avkelime{font-size:30px;font-weight:700;text-align:center;letter-spacing:.12em;line-height:1.1;overflow-wrap:anywhere}#avkelime span{opacity:.35}
 #avtahta{display:grid;place-items:center;touch-action:none}
 #avtus{display:grid;grid-template-columns:1fr 1fr;gap:10px}#avtus button{min-height:76px;font-size:28px}
+/* Tarama */
+.tsira{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tdug{position:relative;display:grid;place-items:center;min-height:60px;border:3px solid var(--ink);font-size:22px;font-weight:600;cursor:pointer;text-align:center}.tdug.koyu{background:var(--ink);color:var(--bg)}.tdug input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.tdug:focus-within{outline:3px solid var(--yem);outline-offset:2px}
+#tliste{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}#tliste:empty,#tdurum:empty{display:none}#tliste button{padding:4px;display:grid;gap:2px;justify-items:center}#tliste img{width:72px;height:72px;object-fit:contain}.tbuyuk{width:100%;max-height:52dvh;object-fit:contain}#kutu .sira{flex-wrap:wrap}
 /* Karne */
 .sayilar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px}.sayilar b{display:block;font-size:52px;line-height:1}
 #hafta{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:190px}#hafta div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
@@ -134,6 +137,20 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <div id="avtus"><button id="t7" aria-label="Aşağı veya sola">7 <small>↓ ←</small></button><button id="t3" aria-label="Yukarı veya sağa">3 <small>↑ →</small></button></div>
 </main>
 
+<main class="ekran" id="tara" hidden>
+  <div class="ust"><button class="eve">Raf</button><span id="tbas"></span></div>
+  <h2>Kitap tara</h2>
+  <p>Kitabı düz ve aydınlık bir yere koy, sayfa kareyi doldursun. Sayfaları sırayla çek.</p>
+  <label>Kitabın adı<input type="text" id="tad" class="adgir" maxlength="120" autocomplete="off" enterkeyhint="done"></label>
+  <div class="tsira"><label class="tdug koyu">Sayfa çek<input type="file" id="tcek" accept="image/*" capture="environment"></label><label class="tdug">Fotoğraf seç<input type="file" id="tsec" accept="image/*" multiple></label></div>
+  <button id="tiki" aria-pressed="true"></button>
+  <p id="tdurum" role="status"></p>
+  <div id="tliste"></div>
+  <button id="tbitir" class="koyu" style="font-size:24px;min-height:60px" disabled>Kitaba çevir</button>
+  <p class="ince">Yarım kalan tarama bu cihazda durur, sonra devam edebilirsin.</p>
+  <button id="tsifir" hidden>Baştan başla</button>
+</main>
+
 <main class="ekran" id="karne" hidden>
   <div class="ust"><button class="eve">Raf</button><h2 id="unvan"></h2></div>
   <section class="sayilar" id="sayilar"></section>
@@ -181,7 +198,7 @@ const toplam=()=>Object.values(S.gun).reduce((a,g)=>[a[0]+g.k,a[1]+g.s],[0,0]);
 const kayit=id=>S.kitap[id]??={pos:0,sec:0,iv:[],sn:0,bitti:false,yem:[]};
 const okunan=k=>k.iv.reduce((n,[a,b])=>n+b-a,0);
 
-let db;const dbAc=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open(ANAHTAR,3);r.onupgradeneeded=()=>{for(const a of['raf','metin','kaynak','satir','durum'])if(!r.result.objectStoreNames.contains(a))r.result.createObjectStore(a,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error)});
+let db;const dbAc=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open(ANAHTAR,4);r.onupgradeneeded=()=>{for(const a of['raf','metin','kaynak','satir','durum','tara'])if(!r.result.objectStoreNames.contains(a))r.result.createObjectStore(a,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error)});
 async function depo(ad,mod,f){const d=await dbAc();return new Promise((ok,no)=>{const t=d.transaction(ad,mod),r=f(t);t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})}
 
 /* --- Hesap hafızası: claude.ai içinde açılınca geçmiş ve kitaplar kişinin kendi hesabında da durur. Başka yerde yalnızca cihazda. --- */
@@ -469,7 +486,7 @@ async function kapakCiz(el,k){el.replaceChildren();const yaz=()=>{const b=docume
 
 /* --- Ekranlar --- */
 let RAF=[],K=null,M=null,ekran='ev';
-function goster(e){ekran=e;if(S.acik&&e!=='oku'){S.acik='';save()}for(const i of['ev','kitap','oku','av','karne'])$(i).hidden=i!==e;if(e!=='oku'&&e!=='av')scrollTo(0,0)}
+function goster(e){ekran=e;if(S.acik&&e!=='oku'){S.acik='';save()}for(const i of['ev','kitap','oku','av','karne','tara'])$(i).hidden=i!==e;if(e!=='oku'&&e!=='av')scrollTo(0,0)}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.objectStore('raf').getAll())}catch{RAF=[];durum('Tarayıcı kitap saklamaya izin vermiyor. Gizli sekmedeysen normal sekmede aç.')}
   RAF=RAF.filter(k=>!silindi(k.id));RAF.forEach(tanit);
@@ -479,7 +496,7 @@ async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.object
   $('durum').textContent=[se?se+' günlük seri':'Seri bugün başlayabilir',unvan()+', seviye '+seviye(),S.jeton+' jeton'].join('   ·   ');
   const s=RAF.find(k=>k.id===S.son);$('devam').hidden=!s;if(s)$('devam').firstChild.textContent=s.ad;
   $('avAc').textContent=S.bilet?`Kelime avına çık (${S.bilet} bilet)`:`Kelime avı: ${Math.ceil((5*SAYFA-S.biletK)/SAYFA)} sayfa sonra bilet`;$('avAc').disabled=!S.bilet||!RAF.length;
-  const L=el('div'),E=el('div','ekler');E.append(...[['EPUB ekle','.epub,application/epub+zip'],['PDF ekle','.pdf,application/pdf']].map(([t,a],n)=>{const b=el('label','kapak ekle',t),g=el('input');g.type='file';g.id=n?'dosyaPdf':'dosya';g.multiple=true;g.accept=a;g.onchange=async()=>{const f=[...g.files];await yukle(f)};b.append(g);return b}));L.append(E,el('span','ad ince','Dosyayı seç ya da sürükle'));
+  const L=el('div'),E=el('div','ekler');E.append(...[['EPUB ekle','.epub,application/epub+zip'],['PDF ekle','.pdf,application/pdf']].map(([t,a],n)=>{const b=el('label','kapak ekle',t),g=el('input');g.type='file';g.id=n?'dosyaPdf':'dosya';g.multiple=true;g.accept=a;g.onchange=async()=>{const f=[...g.files];await yukle(f)};b.append(g);return b}));const tb=el('button','kapak ekle','Kitap tara');tb.id='taraAc';tb.onclick=tara;E.append(tb);if(!tIs)taraOku().then(t=>{if(t.sira.length)tb.textContent=`Taramaya devam et (${t.sira.length})`}).catch(()=>{});L.append(E,el('span','ad ince','Dosyayı seç ya da sürükle'));
   $('raf').replaceChildren(L,...RAF.map(k=>{const b=el('button'),c=el('span','kapak'),q=kayit(k.id),y=el('span','cubuk'),i=el('i');i.style.width=Math.min(100,okunan(q)/k.w*100)+'%';y.append(i);b.append(c,el('span','ad',k.ad),y);if(ocrYazi(k)){const o=el('span','ince',ocrYazi(k));o.id='ocr-'+k.id;b.append(o)}b.onclick=()=>kitapAc(k);kapakCiz(c,k);return b}));
   bitenYaz();gunAnim()}
 /* --- Biten kitaplar --- */
@@ -846,8 +863,59 @@ async function yukle(fs){fs=[...fs];if(!fs.length)return;await ev();durum('Dosya
   for(const f of fs){durum(`${f.name} açılıyor...`);try{const b=await f.arrayBuffer(),h=new TextDecoder('latin1').decode(new Uint8Array(b,0,Math.min(1024,b.byteLength))),pdf=h.includes('%PDF-')||/\.pdf$/i.test(f.name);let k;
 if(pdf){k=await pdfKitap(b,f.name,(n,t)=>durum(`${f.name}: sayfa ${n} / ${t} yazıya çevriliyor...`));if(k.tarama){son=await ocrEkle(k,b);continue}k=kur(k)}else k=await epub(b);
     durum(`${k.raf.ad} rafa konuyor...`);await koy(k);son=k.raf;eklendi(k.raf.id);kitapIt(k.raf.id).catch(bHata)}catch(e){H.push(`${f.name}: ${e?.name==='QuotaExceededError'?'Cihazda yer kalmadı.':e?.name==='Error'?e.message:e?.name==='NotReadableError'?'Dosya telefona inmemiş olabilir. Dosyalar uygulamasında bir kez açıp yeniden dene.':'Dosya okunamadı. Ayrıntı: '+(e?.message||e)}`)}}
-  navigator.storage?.persist?.().catch(()=>{});M=null;await ev();durum(H.join(' '));if(H.length)kutu([el('h2','','Eklenemedi'),...H.map(h=>{const p=el('p','',h);p.style.overflowWrap='anywhere';return p})],[['Tamam',()=>{}]]);else if(son&&fs.length===1){ezgi(523,784);kitapAc(son)}}
+  navigator.storage?.persist?.().catch(()=>{});M=null;await ev();durum(H.join(' '));if(H.length)kutu([el('h2','','Eklenemedi'),...H.map(h=>{const p=el('p','',h);p.style.overflowWrap='anywhere';return p})],[['Tamam',()=>{}]]);else if(son&&fs.length===1){ezgi(523,784);kitapAc(son)}return H.length?null:son}
 let sur=0;addEventListener('dragenter',e=>{e.preventDefault();sur++;$('birak').hidden=false});addEventListener('dragleave',()=>{if(--sur<=0){sur=0;$('birak').hidden=true}});addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();sur=0;$('birak').hidden=true;kurtDur();yukle(e.dataTransfer.files)});
+
+/* --- Kitap tara: sayfa fotoğrafları -> PDF -> yazıya çevirme. Yarım tarama cihazda durur. --- */
+let TR=null; // {ad, iki, sira:[kimlik], S:{kimlik:{k,w,h,r}}}
+const tDepo=(m,f)=>depo('tara',m,t=>f(t.objectStore('tara')));
+async function taraOku(){if(TR)return TR;const l=await tDepo('readonly',t=>t.getAll()),m=l.find(x=>x.id==='#')||{ad:'',iki:true,sira:[]};TR={ad:m.ad,iki:m.iki,sira:[],S:{}};
+  for(const x of l)if(x.id!=='#'){TR.S[x.id]={k:x.k,w:x.w,h:x.h,r:x.r}}TR.sira=[...m.sira.filter(i=>TR.S[i]),...Object.keys(TR.S).filter(i=>!m.sira.includes(i)).sort()];return TR}
+const taraYaz=()=>tDepo('readwrite',t=>t.put({id:'#',ad:TR.ad,iki:TR.iki,sira:TR.sira}));
+async function taraSil(){await tDepo('readwrite',t=>t.clear());TR=null}
+// Fotoğrafı küçült, griye çevir, gölgeyi al; kitabın ortasını (en az yazılı şerit) bul
+async function sayfaHazirla(f){let im;try{im=await resimAc({b:f,m:f.type})}catch{try{im=await createImageBitmap(f)}catch{throw Error('Bu fotoğraf açılamadı.')}}
+  const g0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,o=Math.min(1,(g0>h0?2900:2300)/Math.max(g0,h0)),w=Math.round(g0*o),h=Math.round(h0*o),cv=el('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d',{willReadFrequently:true});
+  x.drawImage(im,0,0,w,h);if(im.src)URL.revokeObjectURL(im.src);im.close?.();
+  const D=x.getImageData(0,0,w,h),d=D.data,N=32,c=Math.ceil(w/N),r=Math.ceil(h/N),G=new Uint8Array(w*h);for(let i=0,j=0;i<G.length;i++,j+=4)G[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+  let Z=new Float32Array(c*r);for(let b=0;b<r;b++)for(let a=0;a<c;a++){const x1=Math.min(w,a*N+N),y1=Math.min(h,b*N+N);let s=0,n=0;for(let y=b*N;y<y1;y+=2)for(let q=a*N;q<x1;q+=2){s+=G[y*w+q];n++}const m=s/n;s=n=0;for(let y=b*N;y<y1;y+=2)for(let q=a*N;q<x1;q+=2){const v=G[y*w+q];if(v>=m){s+=v;n++}}Z[b*c+a]=n?s/n:m}
+  Z=Z.map((_,i)=>{const a=i%c,b=i/c|0;let s=0,n=0;for(let y=Math.max(0,b-1);y<=Math.min(r-1,b+1);y++)for(let q=Math.max(0,a-1);q<=Math.min(c-1,a+1);q++){s+=Z[y*c+q];n++}return Math.max(70,s/n)});
+  const kx=new Float32Array(w),ky=new Float32Array(h);
+  for(let y=0,i=0;y<h;y++){const fy=Math.min(r-1,Math.max(0,y/N-.5)),b=fy|0,v=fy-b,b2=Math.min(r-1,b+1);for(let q=0;q<w;q++,i++){const fx=Math.min(c-1,Math.max(0,q/N-.5)),a=fx|0,u=fx-a,a2=Math.min(c-1,a+1),z=(Z[b*c+a]*(1-u)+Z[b*c+a2]*u)*(1-v)+(Z[b2*c+a]*(1-u)+Z[b2*c+a2]*u)*v,p=Math.min(255,G[i]/z*250);d[i*4]=d[i*4+1]=d[i*4+2]=p;if(p<170){kx[q]++;ky[y]++}}}
+  x.putImageData(D,0,0);
+  const orta=K=>{const n=K.length,e=Math.round(n*.006),b=Math.round(n*.38),L=[];for(let i=b;i<=n*.62;i++){let s=0;for(let j=-e;j<=e;j++)s+=K[i+j];L.push(s/(2*e+1))}const es=Math.min(...L)+Math.max(...L)*.06;let en=0,yer=.5;for(let i=0,q=0;i<=L.length;i++)if(i===L.length||L[i]>es){if(i-q>en){en=i-q;yer=(b+(i+q)/2)/n}q=i+1}return yer};
+  const al=(q,t)=>new Promise((ok,no)=>q.toBlob(b=>b?ok(b):no(Error('Sayfa kaydedilemedi.')),'image/jpeg',t)),b=await(await al(cv,.8)).arrayBuffer(),kc=el('canvas'),ko=180/Math.max(w,h);kc.width=w*ko;kc.height=h*ko;kc.getContext('2d').drawImage(cv,0,0,kc.width,kc.height);const k=kc.toDataURL('image/jpeg',.7);cv.width=cv.height=0;
+  return{b,w,h,r:0,gx:orta(kx),gy:orta(ky),k}}
+// JPEG'leri olduğu gibi PDF'e koyar; açık kitap karesi iki PDF sayfasına bölünür
+async function pdfYap(){const E=new TextEncoder,P=[],yer=[0,0,0],sayfa=[];let n=0;const yaz=q=>{const b=typeof q==='string'?E.encode(q):new Uint8Array(q);P.push(b);n+=b.length},nes=(i,q)=>{yer[i]=n;yaz(`${i} 0 obj\n${q}\nendobj\n`)};
+  yaz('%PDF-1.4\n');let i=3;
+  for(const[s,id]of TR.sira.entries()){const p=await tDepo('readonly',t=>t.get(id)),o=800/Math.max(p.w,p.h),W=p.w*o,H=p.h*o,X=p.gx*W,Y=(1-p.gy)*H,yan=p.r%180?p.h>p.w*1.1:p.w>p.h*1.1,im=i++,ic=i++,c=`q ${W.toFixed(2)} 0 0 ${H.toFixed(2)} 0 0 cm /I Do Q`;
+    durum(`PDF hazırlanıyor: ${s+1} / ${TR.sira.length}`);
+    yer[im]=n;yaz(`${im} 0 obj\n<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.b.byteLength}>>\nstream\n`);yaz(p.b);yaz('\nendstream\nendobj\n');nes(ic,`<</Length ${c.length}>>\nstream\n${c}\nendstream`);
+    const sol=[0,0,X,H],sag=[X,0,W,H],alt=[0,0,W,Y],ust=[0,Y,W,H];
+    for(const k of TR.iki&&yan?{0:[sol,sag],90:[alt,ust],180:[sag,sol],270:[ust,alt]}[p.r]:[[0,0,W,H]]){sayfa.push(i);nes(i++,`<</Type/Page/Parent 2 0 R/MediaBox[${k.map(v=>v.toFixed(2)).join(' ')}]/Rotate ${p.r}/Resources<</XObject<</I ${im} 0 R>>>>/Contents ${ic} 0 R>>`)}}
+  nes(1,'<</Type/Catalog/Pages 2 0 R>>');nes(2,`<</Type/Pages/Count ${sayfa.length}/Kids[${sayfa.map(s=>s+' 0 R').join(' ')}]>>`);
+  const x=n;yaz(`xref\n0 ${i}\n0000000000 65535 f \n${yer.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${i}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new File(P,(TR.ad.replace(/[\\/_\s]+/g,' ').trim()||'Taranan kitap '+new Date().toLocaleDateString('tr',{day:'numeric',month:'long'}))+'.pdf',{type:'application/pdf'})}
+const tDurum=t=>{$('tdurum').textContent=t};let tIs=false;
+function taraCiz(){const n=TR.sira.length,yan=TR.sira.filter(i=>{const p=TR.S[i];return p.r%180?p.h>p.w*1.1:p.w>p.h*1.1}).length;if($('tad').value.trim()!==TR.ad)$('tad').value=TR.ad;$('tiki').ariaPressed=TR.iki;$('tiki').textContent='Açık kitabı iki sayfaya böl: '+(TR.iki?'açık':'kapalı');
+  $('tbitir').disabled=!n||tIs;$('tbitir').textContent=n?`Kitaba çevir (${n+(TR.iki?yan:0)} sayfa)`:'Kitaba çevir';$('tsifir').hidden=!n;$('tbas').textContent=n?`${n} fotoğraf`:'';
+  $('tliste').replaceChildren(...TR.sira.map((id,i)=>{const p=TR.S[id],b=el('button'),m=el('img');m.src=p.k;m.alt='';m.style.transform=`rotate(${p.r}deg)`;b.ariaLabel=`${i+1}. fotoğrafı düzenle`;b.append(m,el('span','',i+1));b.onclick=()=>taraDuzen(id);return b}))}
+async function tara(){goster('tara');tDurum('');try{await taraOku()}catch{return tDurum('Tarayıcı fotoğraf saklamaya izin vermiyor. Gizli sekmedeysen normal sekmede aç.')}taraCiz()}
+async function taraEkle(fs){fs=[...fs];if(!fs.length||tIs)return;tIs=true;let kotu=0,hata='';
+  try{await taraOku();for(const[i,f]of fs.entries()){tDurum(fs.length>1?`Fotoğraf işleniyor: ${i+1} / ${fs.length}`:'Fotoğraf işleniyor...');taraCiz();
+    try{const p=await sayfaHazirla(f),id=Date.now().toString(36)+String(i).padStart(4,'0');await tDepo('readwrite',t=>t.put({id,...p}));TR.S[id]={k:p.k,w:p.w,h:p.h,r:0};TR.sira.push(id);await taraYaz()}catch(e){kotu++;hata=e?.name==='QuotaExceededError'?'Cihazda yer kalmadı.':e?.message||String(e);if(e?.name==='QuotaExceededError')break}}}
+  finally{tIs=false}
+  tDurum(kotu?`${kotu} fotoğraf eklenemedi. ${hata}`:`${TR.sira.length} fotoğraf hazır. Sıradaki sayfayı çekebilirsin.`);if(!kotu)bip(880,.05);if(ekran==='tara'){taraCiz();$('tliste').lastChild?.scrollIntoView({block:'nearest'})}}
+async function taraDuzen(id){if(tIs)return;const p=TR.S[id],i=TR.sira.indexOf(id),kay=async()=>{await taraYaz();taraCiz();taraDuzen(id)},tasi=d=>()=>{TR.sira.splice(i,1);TR.sira.splice(i+d,0,id);kay()};
+  const q=await tDepo('readonly',t=>t.get(id)),im=await resimAc({b:q.b,m:'image/jpeg'}),cv=el('canvas','tbuyuk'),don=p.r%180,o=900/Math.max(p.w,p.h),w=p.w*o,h=p.h*o;cv.width=don?h:w;cv.height=don?w:h;const x=cv.getContext('2d');x.translate(cv.width/2,cv.height/2);x.rotate(p.r*Math.PI/180);x.drawImage(im,-w/2,-h/2,w,h);URL.revokeObjectURL(im.src);
+  kutu([el('h2','',`${i+1}. fotoğraf`),cv],[['Döndür',async()=>{p.r=(p.r+90)%360;await tDepo('readwrite',t=>t.put({...q,r:p.r}));taraCiz();taraDuzen(id)}],...(i?[['Öne al',tasi(-1)]]:[]),...(i<TR.sira.length-1?[['Arkaya al',tasi(1)]]:[]),
+    ['Sil',()=>kutu([el('h2','',`${i+1}. fotoğraf silinsin mi?`)],[['Sil',async()=>{await tDepo('readwrite',t=>t.delete(id));delete TR.S[id];TR.sira=TR.sira.filter(a=>a!==id);await taraYaz();taraCiz()}],['Vazgeç',()=>{}]])],['Tamam',()=>{}]])}
+async function taraBitir(){if(tIs||!TR?.sira.length)return;tIs=true;taraCiz();let f;try{TR.ad=$('tad').value.trim();await taraYaz();await ev();f=await pdfYap()}catch(e){tIs=false;await tara();return tDurum('PDF hazırlanamadı. Ayrıntı: '+(e?.message||e))}
+  try{if(await yukle([f]))await taraSil()}finally{tIs=false;if(ekran==='ev')ev()}}
+$('tcek').onchange=$('tsec').onchange=async e=>{const g=e.target,f=[...g.files];g.value='';await taraEkle(f)};
+$('tad').oninput=()=>{if(TR){TR.ad=$('tad').value.trim();taraYaz()}};$('tiki').onclick=()=>{if(!TR)return;TR.iki=!TR.iki;taraYaz();taraCiz()};$('tbitir').onclick=taraBitir;
+$('tsifir').onclick=()=>tIs||kutu([el('h2','','Bütün fotoğraflar silinsin mi?'),el('p','','Tarama baştan başlar. Bu geri alınamaz.')],[['Hepsini sil',async()=>{await taraSil();tara()}],['Vazgeç',()=>{}]]);
 
 /* --- Düğmeler --- */
 for(const b of document.querySelectorAll('.eve'))b.onclick=ev;
