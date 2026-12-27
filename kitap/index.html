@@ -62,7 +62,7 @@ button:disabled{opacity:.4;cursor:default}
 #akis i.k{font-style:normal}#akis i.k.s{border-bottom:3px dotted var(--yem)}
 .yem{all:unset;display:inline-block;width:.95em;height:.95em;margin:0 .25em;vertical-align:-.12em;cursor:pointer;position:relative;background:conic-gradient(var(--yem) 0 0) 50% 0/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 0 50%/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 100% 50%/32% 32% no-repeat,conic-gradient(var(--yem) 0 0) 50% 100%/32% 32% no-repeat}
 .yem::after{content:"";position:absolute;inset:-12px}.yem.bitti{visibility:hidden}
-#konfeti{position:fixed;inset:0;z-index:50;pointer-events:none}
+#konfeti{position:fixed;inset:0;z-index:50;touch-action:none}
 #kurt{position:absolute;inset:0;pointer-events:none}
 #tus{display:grid;grid-template-columns:3fr 6fr 6fr 3fr;gap:8px}#tus button{padding:4px 2px;white-space:nowrap}
 #hizyer{display:flex;align-items:center;gap:8px;height:44px}#hizyer label{flex:none}#hizyer button{flex:none;width:44px;min-height:44px;padding:0}#hizyaz{flex:none;width:2.2em;text-align:right}
@@ -559,10 +559,10 @@ function sayfa(i,w=-1){O.i=i;$('akis').style.transform=`translateX(${-i*O.G}px)`
 // Önceki sayfada başlayıp bu sayfaya bölünen kelimenin devamı da yenmiş görünsün
 function kuyruk(){const s=O.sp?.[O.bas[O.i]-1];if(!s)return;const r=[...s.getClientRects()].at(-1);if(r&&Math.floor((r.left-$('akis').getBoundingClientRect().left+1)/O.G)===O.i)s.classList.add('y')}
 /* Kelime kutlamaları: 2.000'in katında konfeti, 5.000'de havai fişek, 10.000'de dev taçlı kurt (en büyüğü geçerli).
-   Dokunmayı engellemez, bitince kendini kaldırır; hareket azaltılmışsa yerinde görünüp solar */
+   Oynarken okuma bekler, dokununca geçilir, bitince kendini kaldırır; hareket azaltılmışsa yerinde görünüp solar */
 let konf=null;
 const renkler=()=>[renk('--ink'),renk('--yem'),'#ffffff','#ffd84a','#4aa8ff','#ff6fa8'],p3=v=>Math.round(v/3)*3;
-function sahne(sure,ciz){konf?.remove();const cv=konf=el('canvas');cv.id='konfeti';cv.ariaHidden='true';document.body.append(cv);const W=innerWidth,H=innerHeight,x=tuval(cv,W,H);let t0=0;
+function sahne(sure,ciz){konf?.remove();const cv=konf=el('canvas');cv.id='konfeti';cv.ariaHidden='true';document.body.append(cv);setTimeout(()=>{if(!cv.elle)cv.onclick=()=>{cv.remove();if(konf===cv)konf=null}},400);const W=innerWidth,H=innerHeight,x=tuval(cv,W,H);let t0=0;
   const kare=t=>{if(konf!==cv)return;t0||=t;const n=(t-t0)/1000;if(n>=sure)return void(cv.remove(),konf=null);x.clearRect(0,0,W,H);x.globalAlpha=Math.min(1,(sure-n)/.7);ciz(x,n,W,H);requestAnimationFrame(kare)};requestAnimationFrame(kare)}
 function kagit(W,H){const R=renkler(),P=[],g=H*1.5;
   for(let i=0;i<150;i++){const sol=i%2,a=(sol?-1:-2)*Math.PI/3+(Math.random()-.5)*.9,v=H*(1+Math.random()*.9);P.push({x:sol?0:W,y:H*.72,vx:Math.cos(a)*v*(W<600?.6:1),vy:Math.sin(a)*v,s:6+Math.floor(Math.random()*3)*3,r:R[(i>>1)%R.length],d:Math.random()*9})}
@@ -597,7 +597,7 @@ function finalSov(ad,alt){return new Promise(bitir=>{const W=innerWidth,H=innerH
     const d=cev*Math.max(0,Math.min(1,(z-.9)/7.2));if(z>.9){for(let q=0;q<d-s;q+=1.5*s){const[a,b]=yol(q);ka(x,a-.8*s,b-.8*s,1.6*s,1.6*s,Math.round(q/(1.5*s))%2?A:B)}
       const[a,b,dx,dy]=yol(d);ka(x,a-1.5*s,b-1.5*s,3*s,3*s,A);ka(x,a+dx*.6*s-.35*s,b+dy*.6*s-.35*s,.7*s,.7*s,ink);ka(x,a-1.2*s,b-2.2*s,2.4*s,.8*s,yem);for(const t of[-1.2,-.25,.7])ka(x,a+t*s,b-2.8*s,.5*s,.7*s,yem)}
     if(!az&&n>6)k(x,n-6)});
-  const cv=konf;cv.style.pointerEvents='auto';let t=0;const son=()=>{clearTimeout(t);cv.remove();if(konf===cv)konf=null;bitir()};t=setTimeout(son,sure*1000+100);setTimeout(()=>{cv.onclick=son},800)})}
+  const cv=konf;cv.elle=true;let t=0;const son=()=>{clearTimeout(t);cv.remove();if(konf===cv)konf=null;bitir()};t=setTimeout(son,sure*1000+100);setTimeout(()=>{cv.onclick=son},800)})}
 // Kutlamalar üst üste binmesin: sırayla, pencere kapalıyken ve av dışında oynar
 const GQ=[];let gT=0;function gosteri(f){GQ.push(f);clearTimeout(gT);gT=setTimeout(gosSira,40)}
 function gosSira(){clearTimeout(gT);if(!GQ.length)return;if(!konf&&!$('kutu').open&&!$('ayar').open&&ekran!=='av'&&!document.hidden)GQ.shift()();gT=setTimeout(gosSira,300)}
@@ -670,10 +670,13 @@ function kurtCiz(){const cv=$('kurt'),x=tuval(cv,$('sayfa').clientWidth,$('sayfa
   let px=hx-2*s;for(let k=0;k<boy*2;k++){if(px<O.sat[n].a-s){if(!n)break;n--;px=O.sat[n].b}const Y=O.sat[n].y;kare(px,Y-s);kare(px,Y);px-=s}
   x.globalAlpha=.42;for(const[c,d]of KAFA)kare(hx-s+c*s,y0-1.5*s+d*s)}
 let kRaf=0,kT=0;
-function kurtDur(){sesDur();if(O.git)kurtYaz(500);O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
+function kurtDur(){sesDur();if(O.sov){O.sov=false;if(!document.hidden)O.t0||=performance.now()}if(O.git)kurtYaz(500);O.git=false;cancelAnimationFrame(kRaf);tusYaz();if(O.yer)kurtCiz()}
 function tusYaz(){$('sesli').ariaPressed=sn.ac;$('sal').textContent=O.git?'Dur':O.bas&&O.wi>O.bas[O.i]?'Devam et':'Kurdu sal';$('hizay').value=S.ayar.hiz;$('hizyaz').textContent=S.ayar.hiz}
 function kurtSal(){if(O.git)return kurtDur();try{ac??=new AudioContext;ac.resume()}catch{}O.git=O.oynadi=true;if(!O.mesgul)kuyruk();tusYaz();kT=O.ky=performance.now();kRaf=requestAnimationFrame(yuru)}
-async function yuru(t){if(!O.git)return;const dt=Math.max(0,Math.min(100,t-kT))/1000;kT=t;
+// Kutlama sürerken kurt, ses ve süre bekler; bitince aynı kelimeden sürer
+const sovda=()=>!!konf||GQ.length>0;
+function sovBekle(){if(sovda()){if(!O.sov){O.sov=true;if(O.t0){O.acc+=performance.now()-O.t0;O.t0=0}if(sn.ac){sn.no++;clearTimeout(sn.bek);TTS.cancel()}}return true}if(O.sov){O.sov=false;O.t0||=performance.now();if(sn.ac)soyle()}return false}
+async function yuru(t){if(!O.git)return;if(sovBekle()){kT=t;return void(kRaf=requestAnimationFrame(yuru))}const dt=Math.max(0,Math.min(100,t-kT))/1000;kT=t;
   if(!O.mesgul){const son=O.bas[O.i+1],i=Math.floor(O.wi);
     if(i>=son){await(O.bas[O.i]===son?bekle(1500):0);if(!O.git)return;sn.oto=true;try{await ileri()}finally{sn.oto=false}if(sn.ac&&sn.bitik)soyle();kT=performance.now()}
     else{const e=O.sp[i];O.wi=sn.ac?Math.min(son,sesYer(O.wi,dt,e)):O.wi+dt*S.ayar.hiz/60*O.ort/(e.textContent.length+2);
@@ -691,7 +694,7 @@ function sesliOku(){if(sn.ac)return kurtDur();
   sn.ac=true;sn.mc=0;kurtSal();soyle()}
 function sesDur(){if(!sn.ac)return;sn.ac=false;sn.no++;clearTimeout(sn.bek);TTS.cancel()}
 // i. kelimeden başlayan cümle: nokta, paragraf sonu ya da çok uzunsa virgül
-function soyle(i=Math.min(Math.floor(O.wi),O.sp.length)){const no=++sn.no;clearTimeout(sn.bek);if(TTS.speaking||TTS.pending)TTS.cancel();sn.h=i;sn.son=i;sn.sinir=false;sn.bitik=i>=O.sp.length;if(sn.bitik)return;
+function soyle(i=Math.min(Math.floor(O.wi),O.sp.length)){if(sovda())return;const no=++sn.no;clearTimeout(sn.bek);if(TTS.speaking||TTS.pending)TTS.cancel();sn.h=i;sn.son=i;sn.sinir=false;sn.bitik=i>=O.sp.length;if(sn.bitik)return;
   const blok=x=>x.closest('p,h2,blockquote'),b=blok(O.sp[i]),yer=[];let t='',j=i;
   for(;j<O.sp.length&&blok(O.sp[j])===b;){const k=O.sp[j].textContent.replace(/\u00ad/g,'');yer.push(t.length);t+=k+' ';j++;if(sesli.test(k)||t.length>160&&/[,;:]$/.test(k)||t.length>260)break}
   sn.son=j;const u=sn.u=new SpeechSynthesisUtterance(t),v=sesSec((K.dil||'tr').slice(0,2).toLowerCase());u.lang=v?.lang||(K.dil&&K.dil!=='tr'?K.dil:'tr-TR');if(v)u.voice=v;const oran=u.rate=Math.max(.5,Math.min(2,S.ayar.hiz/160));
