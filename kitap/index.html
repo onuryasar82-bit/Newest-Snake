@@ -77,6 +77,9 @@ button:disabled{opacity:.4;cursor:default}
 /* Tarama */
 .tsira{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tdug{position:relative;display:grid;place-items:center;min-height:60px;border:3px solid var(--ink);font-size:22px;font-weight:600;cursor:pointer;text-align:center}.tdug.koyu{background:var(--ink);color:var(--bg)}.tdug input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.tdug:focus-within{outline:3px solid var(--yem);outline-offset:2px}
 #tliste{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}#tliste:empty,#tdurum:empty{display:none}#tliste button{padding:4px;display:grid;gap:2px;justify-items:center}#tliste img{width:72px;height:72px;object-fit:contain}.tbuyuk{width:100%;max-height:52dvh;object-fit:contain}#kutu .sira{flex-wrap:wrap}
+#kamera{position:fixed;inset:0;z-index:20;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(12px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}#kamera[hidden]{display:none}#kamera p{display:grid;line-height:1.2}#kamera p b{font-size:24px}
+#kvid{width:100%;height:100%;object-fit:contain;background:#000;border:3px solid var(--ink)}.kalt{display:grid;grid-template-columns:64px 1fr 96px;gap:12px;align-items:center}.kalt img{width:64px;height:76px;object-fit:contain}#kcek{grid-column:2;min-height:76px;font-size:30px}#kbit{grid-column:3;min-height:76px}
+#kamera.cak #kvid{animation:cak .25s}@keyframes cak{0%{opacity:.1}}
 /* Karne */
 .sayilar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px}.sayilar b{display:block;font-size:52px;line-height:1}
 #hafta{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:190px}#hafta div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
@@ -142,7 +145,8 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <h2>Kitap tara</h2>
   <p>Kitabı düz ve aydınlık bir yere koy, sayfa kareyi doldursun. Sayfaları sırayla çek.</p>
   <label>Kitabın adı<input type="text" id="tad" class="adgir" maxlength="120" autocomplete="off" enterkeyhint="done"></label>
-  <div class="tsira"><label class="tdug koyu">Sayfa çek<input type="file" id="tcek" accept="image/*" capture="environment"></label><label class="tdug">Fotoğraf seç<input type="file" id="tsec" accept="image/*" multiple></label></div>
+  <button id="tart" class="koyu" style="font-size:24px;min-height:60px">Art arda çek</button>
+  <div class="tsira"><label class="tdug">Tek sayfa çek<input type="file" id="tcek" accept="image/*" capture="environment"></label><label class="tdug">Fotoğraf seç<input type="file" id="tsec" accept="image/*" multiple></label></div>
   <button id="tiki" aria-pressed="true"></button>
   <p id="tdurum" role="status"></p>
   <div id="tliste"></div>
@@ -150,6 +154,12 @@ textarea{width:100%;font:16px/1.3 monospace;background:none;color:inherit;border
   <p class="ince">Yarım kalan tarama bu cihazda durur, sonra devam edebilirsin.</p>
   <button id="tsifir" hidden>Baştan başla</button>
 </main>
+
+<div id="kamera" role="dialog" aria-label="Kamera" hidden>
+  <p><b id="ksay" aria-live="polite"></b><span id="kbilgi2"></span></p>
+  <video id="kvid" playsinline muted></video>
+  <div class="kalt"><img id="kson" alt="Son çekilen sayfa" hidden><button id="kcek" class="koyu">Çek</button><button id="kbit">Bitti</button></div>
+</div>
 
 <main class="ekran" id="karne" hidden>
   <div class="ust"><button class="eve">Raf</button><h2 id="unvan"></h2></div>
@@ -911,11 +921,27 @@ async function taraDuzen(id){if(tIs)return;const p=TR.S[id],i=TR.sira.indexOf(id
   const q=await tDepo('readonly',t=>t.get(id)),im=await resimAc({b:q.b,m:'image/jpeg'}),cv=el('canvas','tbuyuk'),don=p.r%180,o=900/Math.max(p.w,p.h),w=p.w*o,h=p.h*o;cv.width=don?h:w;cv.height=don?w:h;const x=cv.getContext('2d');x.translate(cv.width/2,cv.height/2);x.rotate(p.r*Math.PI/180);x.drawImage(im,-w/2,-h/2,w,h);URL.revokeObjectURL(im.src);
   kutu([el('h2','',`${i+1}. fotoğraf`),cv],[['Döndür',async()=>{p.r=(p.r+90)%360;await tDepo('readwrite',t=>t.put({...q,r:p.r}));taraCiz();taraDuzen(id)}],...(i?[['Öne al',tasi(-1)]]:[]),...(i<TR.sira.length-1?[['Arkaya al',tasi(1)]]:[]),
     ['Sil',()=>kutu([el('h2','',`${i+1}. fotoğraf silinsin mi?`)],[['Sil',async()=>{await tDepo('readwrite',t=>t.delete(id));delete TR.S[id];TR.sira=TR.sira.filter(a=>a!==id);await taraYaz();taraCiz()}],['Vazgeç',()=>{}]])],['Tamam',()=>{}]])}
-async function taraBitir(){if(tIs||!TR?.sira.length)return;tIs=true;taraCiz();let f;try{TR.ad=$('tad').value.trim();await taraYaz();await ev();f=await pdfYap()}catch(e){tIs=false;await tara();return tDurum('PDF hazırlanamadı. Ayrıntı: '+(e?.message||e))}
+async function taraBitir(){if(tIs||kmI||!TR?.sira.length)return;tIs=true;taraCiz();let f;try{TR.ad=$('tad').value.trim();await taraYaz();await ev();f=await pdfYap()}catch(e){tIs=false;await tara();return tDurum('PDF hazırlanamadı. Ayrıntı: '+(e?.message||e))}
   try{if(await yukle([f]))await taraSil()}finally{tIs=false;if(ekran==='ev')ev()}}
 $('tcek').onchange=$('tsec').onchange=async e=>{const g=e.target,f=[...g.files];g.value='';await taraEkle(f)};
 $('tad').oninput=()=>{if(TR){TR.ad=$('tad').value.trim();taraYaz()}};$('tiki').onclick=()=>{if(!TR)return;TR.iki=!TR.iki;taraYaz();taraCiz()};$('tbitir').onclick=taraBitir;
 $('tsifir').onclick=()=>tIs||kutu([el('h2','','Bütün fotoğraflar silinsin mi?'),el('p','','Tarama baştan başlar. Bu geri alınamaz.')],[['Hepsini sil',async()=>{await taraSil();tara()}],['Vazgeç',()=>{}]]);
+
+// Art arda çekim: kamera açık kalır, her basış bir sayfa. İzin yoksa (Claude telefon uygulaması gibi) başka yol gösterir.
+let KM=null,kmI=null;const KMQ=[];
+function kamYaz(){const n=(TR?.sira.length||0)+KMQ.length;$('ksay').textContent=n?`${n} fotoğraf`:'Kamera açık';const s=TR?.S[TR.sira.at(-1)];$('kson').hidden=!s;if(s)$('kson').src=s.k}
+async function kamIsle(){while(KMQ.length){while(tIs)await new Promise(r=>setTimeout(r,50));await taraEkle([KMQ[0]]);KMQ.shift();kamYaz()}kmI=null}
+function kamDur(){KM?.getTracks().forEach(t=>t.stop());KM=null;$('kvid').srcObject=null;$('kamera').hidden=true}
+async function kamAc(){if(KM||tIs)return;const b=$('tart');b.disabled=true;try{sessionStorage.kam=Date.now()}catch{}
+  try{if(!navigator.mediaDevices?.getUserMedia)throw Error('yok');KM=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});try{delete sessionStorage.kam}catch{}
+    if(ekran!=='tara'||document.hidden)return kamDur();$('kamera').hidden=false;const v=$('kvid');v.srcObject=KM;KM.getVideoTracks()[0].onended=()=>kamDur();await v.play();kamYaz();$('kbilgi2').textContent=Math.max(v.videoWidth,v.videoHeight)<2500?'Yazılar net çıksın diye her karede tek sayfa çek.':'Sayfa kareyi doldursun, Çek\'e bas, sayfayı çevir.'}
+  catch(e){kamDur();if(e?.name==='NotAllowedError')await new Promise(r=>setTimeout(r,1500)); // izin verilince sayfa kendini yeniler
+    if(ekran==='tara')kutu([el('h2','','Kamera burada açık kalamıyor'),el('p','','Claude\'un telefon uygulaması buna izin vermiyor. Aynı işi gören iki yol var:'),el('p','','1. Bu sayfayı Safari\'de aç, sorunca kameraya izin ver.'),el('p','','2. Telefonun Notlar uygulamasında yeni not aç, "Belgeleri Tara" ile sayfaları art arda çek. Taramayı Dosyalar\'a kaydet, burada "PDF ekle" ile seç.')],[['Tamam',()=>{}]])}
+  finally{b.disabled=false}}
+async function kamCek(){const v=$('kvid');if(!KM||!v.videoWidth)return;if(KMQ.length>5)return;const c=el('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);$('kamera').classList.remove('cak');void $('kamera').offsetWidth;$('kamera').classList.add('cak');bip(1320,.04);navigator.vibrate?.(30);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));c.width=c.height=0;if(!b)return;KMQ.push(b);kamYaz();kmI??=kamIsle()}
+$('tart').onclick=kamAc;$('kcek').onclick=kamCek;$('kbit').onclick=kamDur;document.addEventListener('visibilitychange',()=>{if(document.hidden&&KM)kamDur()});addEventListener('pagehide',kamDur);
+try{const t=+sessionStorage.kam;delete sessionStorage.kam;if(Date.now()-t<6e4)setTimeout(async()=>{if(ekran!=='ev')return;await tara();tDurum('Kameraya izin verdiysen "Art arda çek"e yeniden bas.')},600)}catch{}
 
 /* --- Düğmeler --- */
 for(const b of document.querySelectorAll('.eve'))b.onclick=ev;
@@ -930,7 +956,7 @@ $('avcik').onclick=()=>{if(av.ac)avSon()};
 addEventListener('keydown',e=>{if($('kutu').open||$('ayar').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
   if(ekran==='oku'){if(e.target.id==='hizay'&&k!=='Escape'&&k!==' ')return;const f={ArrowRight:ileri,PageDown:ileri,ArrowLeft:onceki,PageUp:onceki,' ':kurtSal,'+':()=>hiz(1),'-':()=>hiz(-1),Escape:()=>$('okucik').click()}[k];if(f&&!e.repeat){e.preventDefault();f()}}
   else if(ekran==='av'){const y={ArrowRight:'r',ArrowLeft:'l',ArrowUp:'u',ArrowDown:'d'}[k];if(y){e.preventDefault();avYon(y)}else if(k==='3')$('t3').onpointerdown();else if(k==='7')$('t7').onpointerdown()}
-  else if(k==='Escape'&&ekran!=='ev')ev()});
+  else if(k==='Escape'&&KM)kamDur();else if(k==='Escape'&&ekran!=='ev')ev()});
 
 /* --- Açılış --- */
 tema();
