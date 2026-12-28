@@ -211,8 +211,15 @@ const toplam=()=>Object.values(S.gun).reduce((a,g)=>[a[0]+g.k,a[1]+g.s],[0,0]);
 const kayit=id=>S.kitap[id]??={pos:0,sec:0,iv:[],sn:0,bitti:false,yem:[]};
 const okunan=k=>k.iv.reduce((n,[a,b])=>n+b-a,0);
 
-let db;const dbAc=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open(ANAHTAR,4);r.onupgradeneeded=()=>{for(const a of['raf','metin','kaynak','satir','durum','tara'])if(!r.result.objectStoreNames.contains(a))r.result.createObjectStore(a,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error)});
-async function depo(ad,mod,f){const d=await dbAc();return new Promise((ok,no)=>{const t=d.transaction(ad,mod),r=f(t);t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})}
+// iPhone, uygulama arka plana geçince bu bağlantıyı haber vermeden kapatabiliyor: kapanan bağlantı atılır, yenisi açılır, iş tekrarlanır
+let db=null;function dbAc(){if(db)return db;const p=new Promise((ok,no)=>{let bitti=false;const ac=v=>{const r=v?indexedDB.open(ANAHTAR,v):indexedDB.open(ANAHTAR);
+    r.onupgradeneeded=()=>{for(const a of['raf','metin','kaynak','satir','durum','tara'])if(!r.result.objectStoreNames.contains(a))r.result.createObjectStore(a,{keyPath:'id'})};
+    r.onsuccess=()=>{const d=r.result;if(bitti)return d.close();bitti=true;clearTimeout(z);const at=()=>{if(db===p)db=null};d.onversionchange=()=>{at();d.close()};d.onclose=at;ok(d)};
+    r.onerror=()=>{if(bitti)return;if(v&&r.error?.name==='VersionError')return ac(0);bitti=true;clearTimeout(z);no(r.error)}},z=setTimeout(()=>{bitti=true;no(new DOMException('Kayıt alanı açılmadı.','UnknownError'))},8000);ac(4)});
+  db=p;p.catch(()=>{if(db===p)db=null});return p}
+const kopuk=e=>!e||['InvalidStateError','UnknownError','AbortError','TransactionInactiveError'].includes(e.name)||/connection|closing|server lost/i.test(e.message||'');
+async function depo(ad,mod,f){for(let n=0;;n++){let p;try{p=dbAc();const d=await p;return await new Promise((ok,no)=>{const t=d.transaction(ad,mod),r=f(t);t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})}
+  catch(e){if(!kopuk(e)||n>=4)throw e||Error('Kayıt yarıda kesildi.');if(db===p){db=null;p.then(d=>d.close(),()=>{})}await new Promise(r=>setTimeout(r,100*3**n))}}}
 
 /* --- Hesap hafızası: claude.ai içinde açılınca geçmiş ve kitaplar kişinin kendi hesabında da durur. Başka yerde yalnızca cihazda. --- */
 const BU={kok:null,db:null,t:0,mesgul:false,son:'',yazi:'Yalnızca bu cihazda saklanıyor.'},PAR=150000;
@@ -501,7 +508,7 @@ async function kapakCiz(el,k){el.replaceChildren();const yaz=()=>{const b=docume
 let RAF=[],K=null,M=null,ekran='ev';
 function goster(e){ekran=e;if(S.acik&&e!=='oku'){S.acik='';save()}for(const i of['ev','kitap','oku','av','karne','tara'])$(i).hidden=i!==e;if(e!=='oku'&&e!=='av')scrollTo(0,0)}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
-async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.objectStore('raf').getAll())}catch{RAF=[];durum('Tarayıcı kitap saklamaya izin vermiyor. Gizli sekmedeysen normal sekmede aç.')}
+async function ev(){goster('ev');try{RAF=await depo('raf','readonly',t=>t.objectStore('raf').getAll())}catch{RAF=[];durum('Kitaplarına şu an ulaşılamadı. Uygulamayı kapatıp yeniden aç. Gizli sekmedeysen normal sekmede aç.')}
   RAF=RAF.filter(k=>!silindi(k.id));RAF.forEach(tanit);
   RAF.sort((a,b)=>(b.id===S.son)-(a.id===S.son)||b.t-a.t);
   const p=Math.floor(gunV().k/SAYFA),se=seri();
